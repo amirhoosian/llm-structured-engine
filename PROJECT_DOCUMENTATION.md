@@ -293,3 +293,28 @@ Offline mock; no API key; no network; Persian + English; multi-intent; strict va
 **Tests** `tests/test_evals.py`: metric math (P/R/F1, micro, multi, confidence-not-correctness, empty), dataset validation, no-secret redaction, `build_report`/`write_report`, offline mode, backward-compat shape, CLI, real-provider mode + `--confirm` + mocked provider + no secrets.
 
 **Verify**: `pytest`, `ruff check`, `compileall`, `python3 evals/run_eval.py`, `python3 evals/run_eval.py --persian`.
+
+---
+
+## Phase 1 — Evaluation observability & scoring audit (no metric semantics changed)
+
+**Per-case diagnostics** (`evals/scoring.py::CaseResult`, additive; existing `_score`/`book`/`metrics` aggregation + `unsupported_invented_rate` unchanged). Each `CaseResult` + `failure_examples` now carries (all JSON-serializable; **no secrets**):
+- `actual`: validated `IntentExtractionResult.model_dump(mode="json")`; `raw_provider`: raw provider string **only if a recording provider exposes it** (`_Counting.last_raw`; offline mock `None`; not invented); `_scrub_secrets` + `report.redact`; **no API keys/authorization/tokens**.
+- `expected` (dataset labels unchanged; `evals/pilot_20.jsonl` not modified); `failures` exact; `expected_vs_actual` (intent ids, n_intents, entity names, language, requires_clarification, original).
+- `metric_results`: per-metric `{applicable, predicted, expected, tp/fp/fn, passed, ...}` for **intent, multi_intent, entities, datetime, clarification, schema_validity, language, original_preserved**; `schema_validity`.
+- `provider_failure` vs `invalid_output` vs semantic separated; `provider_failure` (no `actual`) vs `invalid_output` vs `intent_mismatch`/`multi_intent_loss`/`entity_mismatch`/`datetime_wrong`/`clarification_*`.
+- `invented`: `{applicable, passed, violation, triggered_rules, applicable_rules, unsupported_intent, invented_content, missing_information}`.
+
+**Invented-output diagnostics** (`_norm`; semantics unchanged; currently still `unsupported_invented_rate=invented_bad/invented_total`): exact `triggered_rules` per finding; separate `applicable_but_passed` vs `violation`; `invented_applicable`; rules `no_fabricated_datetime:resolved_iso8601.startswith('1999')`, `n_intents==0_and_no_expected_ids:but_intents_present`, `no_fabricated_task_or_task_empty:non_empty_task_and_no_expected_ids`. **Explicit distinction:** `unsupported_intent` (model shouldn't act / `n_intents==0`, no intent emitted) vs `invented_content` (unsupported/invented task/entity/datetime added) vs `missing_information` (`requires_clarification`, honest, NOT invention). 
+
+**Entity scoring audit (CURRENT precise behavior; unchanged):** `eval_engine` `names={e.name for i in intents for e in i.entities if e.name}`; check `set(exp.entity_names) <= names`; `book.add_entity(names, set(exp.entity_names))`; `entity_precision=TP/(TP+FP)`, `entity_recall=TP/(TP+FN)`, `entity_f1`; micro; **exact `name` string match**; `value`/`raw_text` NOT matched; **`type` NOT scored**; **extra predicted names = FP always**; expected-only = FN; FP-only cases don't `fail`; missing `entity_names` → no entity metric. **Unicode/ZWNJ:** `schemas.Entity` `str_strip_whitespace` (no NFC); `language.normalize_unicode` (NFC + `\u200c`→space + digits) exists but **NOT applied in entity scoring**; no case-fold; no transliteration. **NO fuzzy matching / aliases / substring / Persian↔Latin equivalence introduced**; no labels changed. Per-case TP/FP/FN exposed. 
+
+**No-fabrication audit + proposed reliable design (NOT yet implemented; existing `unsupported_invented_rate` kept):** weaknesses = `starts_with("1999")`, `task.strip() and not expected_ids`, `n_intents==0`, dependence on dataset `no_fabricated_*` flags, `_finalize` recomputes `datetime` from `original_expression` (provider `resolved_iso8601` overwritten) but `original_expression` can be invented + not verified vs input, `extra="ignore"`, no entity provenance check, conservative. Proposed (future, independently tested): keep `_finalize`, compare `original_expression` + `task` + `entity.name/value` against normalized input, re-run `resolve_datetime`, require known tz/ref + `is_resolved`, distinguish `unsupported_intent`/`invented_content`/`missing_information`, `_score no_fabrication`, expose `invented_case_id` + rule + `applicable`. 
+
+**Real-LLM exception safety (Phase1 `_norm` prior + retained):** `provider_failure`/`invalid_output` not counted semantic/invented; no retry; `raw_provider` scrubbed; no exception text. 
+
+**Tests** `tests/test_observability.py`: actual preserved, raw when available + redacted + `None` when not, secret scrub, `metric_results`, `expected_vs_actual`, invented rule + applicable-passed + unsupported/invented/missing, provider_failure vs invalid_output, scoring unchanged, JSON round-trip. **No real provider.**
+
+**Real-pilot exposure:** rerun same `evals/pilot_20.jsonl` `--mode real --provider kilo --confirm`; new report `failure_examples[]` + `metric_results` + `invented` + `actual` + `raw_provider` (scrubbed) + `expected_vs_actual`; **existing `evals/pilot_20_report.json` not overwritten/modified; `.env`/Kilo unchanged.** 
+
+**`accuracy_per_dimension no_fabrication` still `null`; `metric_results.no...` + `unsupported_invented_rate` expose it; not silently changed.**

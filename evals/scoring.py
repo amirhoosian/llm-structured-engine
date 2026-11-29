@@ -25,6 +25,46 @@ class CaseResult:
     passed: bool
     failures: list[str] = field(default_factory=list)
     detail: str = ""
+    # --- observability (additive; scoring semantics unchanged) ---
+    actual: dict | None = None                 # validated engine output (model_dump mode=json); NO secrets
+    raw_provider: str | None = None            # raw provider response if safely available (redacted); else None
+    expected: dict = field(default_factory=dict)
+    metric_results: dict = field(default_factory=dict)   # individual per-metric results
+    invented: dict = field(default_factory=dict)          # no-fabrication diagnostics
+    expected_vs_actual: dict = field(default_factory=dict)
+    provider_failure: bool = False                        # provider/transport vs semantic
+    invalid_output: bool = False
+
+
+def _safe_raw(provider: Provider | None) -> str | None:
+    """Raw provider response if exposed by a recording provider; redacted; never secrets."""
+    raw = getattr(provider, "last_raw", None)
+    if isinstance(raw, str) and raw.strip():
+        scrubbed = _scrub_secrets(raw)
+        return scrubbed[:4000]   # raw provider string (scrubbed); redacted again at report layer
+    return None
+
+
+def _scrub_secrets(text: str) -> str:
+    """Defensive: redact obvious credential fields inside raw text; drop authorization."""
+    import re
+    out = re.sub(r'("(?:api[_-]?key|token|secret|password|authorization|credential)"\s*:\s*")[^"]*(")',
+                 r'\1<redacted>\2', text, flags=re.IGNORECASE)
+    out = re.sub(r'((?:api[_-]?key|token|secret|password|authorization|credential)\s*[=:]\s*\S+)',
+                 '<redacted>', out, flags=re.IGNORECASE)
+    return out
+
+
+def _diff(exp: dict, result: IntentExtractionResult, ids: set[str], names: set[str], dts: list) -> dict:
+    return {
+        "intent_ids": {"expected": sorted(exp.get("intent_ids", [])), "actual": sorted(ids)},
+        "n_intents": {"expected": exp.get("n_intents"), "actual": len(result.intents)},
+        "entity_names": {"expected": sorted(exp.get("entity_names", [])), "actual": sorted(names)},
+        "language": {"expected": exp.get("language"), "actual": result.language.value},
+        "requires_clarification": {"expected": exp.get("requires_clarification"),
+                                   "actual": any(i.requires_clarification for i in result.intents)},
+        "original_preserved": {"expected": bool(exp.get("original_preserved")), "actual": result.original_input},
+    }
 
 
 def _score(dim_scores: dict[str, list[float]], dim: str, ok: bool) -> None:
@@ -39,13 +79,18 @@ def eval_engine(case: EvalCase, dim_scores: dict[str, list[float]], book: Metric
         result = extract_intents(raw, prov, reference_datetime=ctx.get("reference_datetime"), timezone=ctx.get("timezone"))
     except ParseError:  # provider returned invalid JSON / schema -> NOT a semantic miss; no output to score
         book.add_schema(False); book.add_case(False); _score(dim_scores, "structured_output_reliability", False)
-        return CaseResult(case.id, case.kind, case.category, False, ["invalid_output"], "provider output failed JSON/schema validation")
+        return CaseResult(case.id, case.kind, case.category, False, ["invalid_output"], "provider output failed JSON/schema validation",
+                           invalid_output=True, provider_failure=False, expected=dict(exp),
+                           raw_provider=_safe_raw(provider), metric_results={"schema_validity": False})
     except (ProviderError, EngineError):  # provider/transport/orchestration failure -> NOT semantic
         book.add_schema(False); book.add_case(False); _score(dim_scores, "structured_output_reliability", False)
-        return CaseResult(case.id, case.kind, case.category, False, ["provider_failure"], "provider call failed")  # no exception text; never leak credentials
+        return CaseResult(case.id, case.kind, case.category, False, ["provider_failure"], "provider call failed",  # no exception text; never leak credentials
+                           provider_failure=True, expected=dict(exp), raw_provider=_safe_raw(provider),
+                           metric_results={"schema_validity": False})
     except Exception:  # noqa: BLE001 - harness records, doesn't crash
         book.add_schema(False); book.add_case(False); _score(dim_scores, "structured_output_reliability", False)
-        return CaseResult(case.id, case.kind, case.category, False, ["engine_error"], "engine error")
+        return CaseResult(case.id, case.kind, case.category, False, ["engine_error"], "engine error",
+                           provider_failure=True, expected=dict(exp), metric_results={"schema_validity": False})
 
     assert isinstance(result, IntentExtractionResult)
     _score(dim_scores, "structured_output_reliability", True); book.add_schema(True)
@@ -89,6 +134,26 @@ def eval_engine(case: EvalCase, dim_scores: dict[str, list[float]], book: Metric
     if exp.get("original_exact") is not None:
         _score(dim_scores, "language_handling", result.original_input == exp["original_exact"])
 
+    metric_results = {
+        "intent": {"applicable": "intent_ids" in exp, "predicted": sorted(ids), "expected": sorted(expected_ids),
+                   "tp": sorted(ids & expected_ids), "fp": sorted(ids - expected_ids), "fn": sorted(expected_ids - ids)},
+        "multi_intent": {"applicable": "n_intents" in exp, "predicted_count": len(intents),
+                         "expected_count": exp.get("n_intents"), "passed": len(intents) == exp.get("n_intents")},
+        "entities": {"applicable": "entity_names" in exp, "tp": sorted(names & set(exp.get("entity_names", []))),
+                     "fp": sorted(names - set(exp.get("entity_names", []))), "fn": sorted(set(exp.get("entity_names", [])) - names),
+                     "predicted": sorted(names), "expected": sorted(exp.get("entity_names", [])),
+                     "note": "exact `name` string match; `<=`; type not scored; extra = FP; see policy"},
+        "datetime": {"applicable": ("datetime_resolved" in exp or "datetime_iso" in exp),
+                     "expected_resolved": exp.get("datetime_resolved"), "expected_iso": exp.get("datetime_iso"),
+                     "predicted": [d.model_dump(mode="json") for d in dts], "wrong": dt_wrong},
+        "clarification": {"applicable": ("requires_clarification" in exp or "missing_contains" in exp),
+                          "expected": exp.get("requires_clarification"), "predicted": any(i.requires_clarification for i in intents),
+                          "missing_contains_expected": exp.get("missing_contains"),
+                          "missing_actual": sorted({m for i in intents for m in i.missing_fields} | {m for i in intents if i.datetime for m in i.datetime.missing})},
+        "schema_validity": True,
+        "language": {"applicable": bool(exp.get("language")), "predicted": result.language.value, "expected": exp.get("language")},
+        "original_preserved": (result.original_input == raw) if exp.get("original_preserved") else None,
+    }
     passed = not fails
     if "intent_ids" in exp:
         book.add_intent(ids, expected_ids, case.category, passed)
@@ -101,16 +166,40 @@ def eval_engine(case: EvalCase, dim_scores: dict[str, list[float]], book: Metric
 
     invented_applicable = bool(exp.get("no_fabricated_datetime") or exp.get("no_fabricated_task") or exp.get("task_empty") or exp.get("n_intents") == 0)
     invented_bad = False
+    triggered_rules: list[str] = []
     if exp.get("no_fabricated_datetime"):
-        invented_bad |= any(d.resolved_iso8601 and d.resolved_iso8601.startswith("1999") for i in intents if i.datetime for d in [i.datetime])
+        hit = any(d.resolved_iso8601 and d.resolved_iso8601.startswith("1999") for i in intents if i.datetime for d in [i.datetime])
+        invented_bad |= hit
+        if hit: triggered_rules.append("no_fabricated_datetime:resolved_iso8601.startswith('1999')")
     if exp.get("n_intents") == 0 and not expected_ids:
-        invented_bad |= bool(intents)
+        hit = bool(intents)
+        invented_bad |= hit
+        if hit: triggered_rules.append("n_intents==0_and_no_expected_ids:but_intents_present")
     if exp.get("no_fabricated_task") or exp.get("task_empty"):
-        invented_bad |= any(i.task.strip() for i in intents) and not expected_ids  # conservative
+        hit = any(i.task.strip() for i in intents) and not expected_ids  # conservative
+        invented_bad |= hit
+        if hit: triggered_rules.append("no_fabricated_task_or_task_empty:non_empty_task_and_no_expected_ids")
     book.add_invented(invented_applicable, invented_bad)
 
+    invented = {
+        "applicable": invented_applicable,
+        "passed": invented_applicable and not invented_bad,   # applicable-but-passed vs violation
+        "violation": invented_bad,
+        "triggered_rules": triggered_rules,
+        "applicable_rules": [k for k in ("no_fabricated_datetime", "no_fabricated_task", "task_empty", "n_intents==0") if exp.get(k)],
+        # explicit distinction (NOT changing existing `unsupported_invented_rate` semantics):
+        "unsupported_intent": exp.get("n_intents") == 0 and not expected_ids,  # case expects no intent
+        "invented_content": invented_bad,                                       # model added unsupported content
+        "missing_information": any(i.requires_clarification for i in intents),  # honest clarification, NOT invention
+    }
+
     book.add_case(passed)
-    return CaseResult(case.id, case.kind, case.category, passed, fails)
+    return CaseResult(
+        case.id, case.kind, case.category, passed, fails,
+        actual=result.model_dump(mode="json"), raw_provider=_safe_raw(provider), expected=dict(exp),
+        metric_results=metric_results, invented=invented,
+        expected_vs_actual=_diff(exp, result, ids, names, dts), provider_failure=False, invalid_output=False,
+    )
 
 
 def eval_datetime(case: EvalCase, dim_scores: dict[str, list[float]]) -> CaseResult:
@@ -183,5 +272,9 @@ class _Counting(Provider):
         self.inner = inner; self.calls = 0
         self.name = inner.name
         self.model = getattr(inner, "model", None)
+        self.last_raw: str | None = None
     def complete(self, messages):  # type: ignore[no-untyped-def]
-        self.calls += 1; return self.inner.complete(messages)
+        self.calls += 1
+        raw = self.inner.complete(messages)
+        self.last_raw = raw if isinstance(raw, str) else None   # raw provider response; redacted at reporting; no secrets
+        return raw

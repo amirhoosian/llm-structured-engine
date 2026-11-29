@@ -66,8 +66,12 @@ def run(dataset_path: Path, *, mode: str = "offline_deterministic", provider_nam
     for r in results:
         for f in r.failures:
             fail_cats[f] = fail_cats.get(f, 0) + 1
-    representative = [{"id": r.id, "category": r.category, "failures": r.failures, "detail": r.detail}
-                      for r in results if not r.passed][:10]
+    representative = [{
+        "id": r.id, "category": r.category, "failures": r.failures, "detail": r.detail,
+        "provider_failure": r.provider_failure, "invalid_output": r.invalid_output,
+        "expected": r.expected, "actual": r.actual, "raw_provider": r.raw_provider,
+        "expected_vs_actual": r.expected_vs_actual, "metric_results": r.metric_results, "invented": r.invented,
+    } for r in results if not r.passed][:10]
     metrics = book.report()
     accuracy_per_dimension = {d: _accuracy(dim_scores, d) for d in DIMS}
     # accurate API call counting (one per provider call; no silent retries)
