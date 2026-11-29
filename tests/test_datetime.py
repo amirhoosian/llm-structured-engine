@@ -121,7 +121,11 @@ def test_invalid_reference_datetime() -> None:
 def test_empty_expression() -> None:
     assert not resolve_datetime(None).is_resolved
     assert resolve_datetime(None).missing == ["datetime"]
-    assert not resolve_datetime("").is_resolved and not resolve_datetime("  ").is_resolved
+    assert resolve_datetime(None).original_expression is None
+    empty = resolve_datetime("")
+    assert not empty.is_resolved and empty.missing == ["datetime"]
+    assert empty.original_expression == ""  # original preserved (not dropped)
+    assert not resolve_datetime("  ").is_resolved
 
 
 def test_is_valid_timezone() -> None:

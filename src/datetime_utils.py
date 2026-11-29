@@ -188,7 +188,7 @@ def resolve_datetime(
 ) -> DateTimeInfo:
     """Resolve `original_expression` to tz-aware ISO-8601 when deterministically possible."""
     expr = (original_expression or "").strip()
-    info = DateTimeInfo(original_expression=original_expression or None, timezone=timezone)
+    info = DateTimeInfo(original_expression=original_expression, timezone=timezone)
     if not expr:
         info.missing = ["datetime"]
         return info

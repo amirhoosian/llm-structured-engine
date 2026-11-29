@@ -19,6 +19,13 @@ _DIGIT_MAP.update({ord(c): str(i) for i, c in enumerate("۰۱۲۳۴۵۶۷۸۹")}
 
 # Persian-specific letters (not shared with standard Arabic): پ چ ژ گ ی(U+06CC) ک(U+06A9).
 _PERSIAN_LETTERS = {"پ", "چ", "ژ", "گ", "ی", "ک"}
+# Persian-specific letters + common Persian words (shares Arabic script, so letters alone aren't enough).
+_PERSIAN_WORDS = {
+    "امروز", "فردا", "پس فردا", "پس‌فردا", "دیروز", "جمعه", "شنبه", "یکشنبه", "یک شنبه",
+    "دوشنبه", "سه شنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "پنج شنبه", "پنج‌شنبه",
+    "ساعت", "صبح", "ظهر", "عصر", "شب", "یادم", "یادت", "بنداز", "یادآوری", "نره",
+    "جلسه", "تماس", "زنگ", "بزنم", "بزنی", "جوک", "خنده", "خنده‌دار", "سلام", "لطفاً", "با", "و",
+}
 
 _PERSIAN_RANGES = ((0x0600, 0x06FF), (0x0750, 0x077F), (0xFB50, 0xFDFF), (0xFE70, 0xFEFF))
 _LATIN_RE_LETTER = lambda ch: ch.isascii() and ch.isalpha()
@@ -52,8 +59,10 @@ def detect_language(text: str) -> Language:
     """fa if Persian letters/digits present; en if Latin; other/unknown fallback."""
     if not text or not text.strip():
         return Language.UNKNOWN
-    has_persian = any(_is_persian_char(ch) or ch in PERSIAN_DIGITS for ch in text)
-    if has_persian:
+    has_persian_char = any(_is_persian_char(ch) for ch in text)
+    has_persian_digit = any(ch in PERSIAN_DIGITS for ch in text)
+    has_persian_word = any(w in text for w in _PERSIAN_WORDS)
+    if has_persian_char or has_persian_digit or has_persian_word:
         return Language.PERSIAN
     if any(_LATIN_RE_LETTER(ch) for ch in text):
         return Language.ENGLISH
