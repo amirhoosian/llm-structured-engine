@@ -1,0 +1,256 @@
+# PROJECT_DOCUMENTATION.md — llm-structured-engine
+
+Comprehensive reference for **Applied AI Engineering** learners. English. Verified against source + offline tests; nothing here claims real-LLM accuracy (no credentials used; no external calls in tests). Project is **sync**, Python **3.11+**, Pydantic **v2**, no extra frameworks.
+
+---
+
+## 1. Product goal
+
+A **Natural Language Intent Extraction Engine**: ordinary human messages in **English + Persian** → **structured, validated JSON** representing **what the user intends to do**, usable by software. It is **not** a generic summarizer/keyword extractor and **not** a chatbot. One message may contain **multiple independent intents**. No DB/frontend/RAG/agents/LangChain/LangGraph/deployment.
+
+## 2. Architecture (responsibilities separated)
+
+```
+CLI (app.py)
+  → Config.from_env (.env; no hardcoded creds)
+  → Provider (mock | OpenAICompatibleProvider)              [provider.py]
+  → prompts.build_messages (schema-embedded; reference+tz; no-invent; EN/FA; multi-intent)
+  → Provider.complete(messages) -> raw string
+  → parser.parse_provider_extraction (strict JSON + Pydantic; defined recovery)   [parser.py]
+  → engine finalize (deterministic; no-fabrication; clarification; multi-intent) [engine.py]
+      → language.detect_language                            [language.py]
+      → datetime_utils.resolve_datetime                     [datetime_utils.py]
+  → IntentExtractionResult (Pydantic) -> validated JSON stdout
+```
+
+**Sync/async:** everything synchronous; no async mixing. **Schemas/domain:** `schemas.py`. **Orchestration:** `engine.py`. **Prompt construction:** `prompts.py`. **Provider interface:** `provider.py`. **OpenAI-compatible provider:** `openai_provider.py`. **Offline mock provider:** `mock_provider.py`. **Parsing/validation:** `parser.py`. **Date/time normalization:** `datetime_utils.py`. **CLI + wiring:** `app.py`. **Config:** `config.py`. **Compatibility facade:** `llm_client.py`.
+
+### Files (all `src/*.py`, kept focused; preferably <200 lines)
+
+- `schemas.py` — Pydantic v2 models + intent-id normalization + schema version.
+- `engine.py` — `extract_intents(...)` / `extract_structured(...)`; validation; reference/tz; language; no-fabrication; clarification; status; provider labeling.
+- `prompts.py` — `SYSTEM_PROMPT_TEMPLATE`, `USER_PROMPT_TEMPLATE`, `system_prompt`, `build_messages`; embeds `ProviderExtraction.model_json_schema()`.
+- `provider.py` — `Provider` protocol, `ChatMessage`, `ProviderError`, `PROVIDER_NAMES`.
+- `openai_provider.py` — `OpenAICompatibleProvider` (real; `openai.OpenAI`; `chat.completions.create`; `response_format json_object`; error wrap; empty/shape checks).
+- `mock_provider.py` — `MockProvider` (deterministic; queue/responder/default; records calls; safe default; NOT a real LLM).
+- `llm_client.py` — backward-compatible aliases `LLMClient`, `LLMError`; `build_provider(config)`.
+- `parser.py` — strict object JSON + defined recovery + Pydantic validation; `ParseError`.
+- `datetime_utils.py` — `resolve_datetime`, `parse_reference_datetime`, `resolve_timezone`, `is_valid_timezone`.
+- `language.py` — `detect_language`, `normalize_unicode`, `normalize_digits`.
+- `config.py` — `Config.from_env`; `LLM_PROVIDER`; `OPENAI_*`; `MOCK_RESPONSE`; no hardcoded credentials.
+- `app.py` — `argparse` CLI; `main`; exit codes; `--provider`, `--mock-response[-file]`, `--reference-datetime`, `--timezone`, `--file`, `-`, `--compact`, `--indent`.
+
+**Packaging:** `pyproject.toml`, setuptools flat `src` `py-modules`, `requires-python>=3.11`, `llm-structured-engine` console script, free deps only (`pydantic`, `openai`, `python-dotenv`, dev `pytest`). No new unnecessary dependencies.
+
+---
+
+## 3. Domain schema (Pydantic v2)
+
+`schemas.py`. `extra="ignore"`, `str_strip_whitespace`, `validate_assignment`. `original_input` **not** stripped.
+
+### `IntentExtractionResult` (overall) — alias `StructuredOutput`
+`original_input` (exact; `strip_whitespace=False`; required), `language: Language` (`en|fa|other|unknown`; default `unknown`), `intents: list[Intent]`, `status: ProcessingStatus` (`ok|needs_clarification|partial|no_intent|failed`; default `ok`), `warnings: list[str]`, `reference_datetime: str|null`, `timezone: str|null`, `provider: str`, `schema_version="1.0"`.
+
+### `Intent`
+`intent: str` normalized `lower_snake_case` (`normalize_intent_id`; `unknown`; **open set**; known `KNOWN_INTENTS` = `create_reminder`, `tell_joke`, `general_conversation`, `answer_question`, `unknown`); `task: str` (not fabricated; `""` if none); `entities: list[Entity]`; `datetime: DateTimeInfo|null`; `parameters: dict[str, JsonValue]`; `confidence: float` **0..1** (`ge=0, le=1`); `requires_clarification: bool`; `clarification_question: str|null`; `missing_fields: list[str]`; `warnings: list[str]`.
+
+### `Entity`
+`type: EntityType` (`person|organization|location|date|time|datetime|number|money|other`; strict); `name: str|null`; `value: JsonValue|null`; `raw_text: str|null`; `metadata: dict[str, JsonValue]`; requires ≥1 of name/value/raw_text.
+
+### `DateTimeInfo`
+`original_expression: str|null` (raw, preserved); `resolved_iso8601: str|null` (**tz-aware ISO-8601**; validator `datetime.fromisoformat` + `tzinfo`/`utcoffset` check); `is_resolved`; `timezone: str|null`; `reference_datetime: str|null`; `ambiguous`; `ambiguity_reason: str|null`; `missing: list[str]`; `precision` (`unknown|date|daypart|hour|minute|second`); consistency (`is_resolved` ⇔ `resolved_iso8601`).
+
+### `ProviderExtraction` (provider contract; embedded in prompt; parsed)
+`language: Language|null`, `intents: list[Intent]` (default `[]`). Engine fills result-level fields + recomputes `datetime`.
+
+---
+
+## 4. Provider abstraction (API-key-free; no faking)
+
+`Provider` protocol (`provider.py`): `name: str`; `complete(messages) -> str`. Provider selection `LLM_PROVIDER` = **`mock` (default)** | `openai`; CLI `--provider`. `build_provider(config, mock_response=...)`. Core engine depends only on `Provider`. **No real external calls in tests; no API key required.**
+
+### Offline `MockProvider` (`mock_provider.py`) — deterministic, NOT a real LLM
+- `responder(messages)->str`, or `responses` queue (FIFO; single string ok), or `default_response`, else **safe schema-valid `{"language": null, "intents": []}`**. `name="mock"`. Records `.calls`. No network, no key. CLI `--mock-response` / `--mock-response-file` / `MOCK_RESPONSE`.
+- **Never pretends mock == real LLM:** result `provider="mock"` + warning `"Provider is 'mock' (offline); results are NOT from a real LLM."`. Mock output is still run through the **same** strict parser + Pydantic + deterministic engine; it is not "simulated engine output".
+
+### Real `OpenAICompatibleProvider` (`openai_provider.py`) — not called offline
+- `openai.OpenAI(api_key, base_url, timeout)`; `chat.completions.create(model, messages, temperature, response_format={"type":"json_object"}` if `json_mode`); sync; `name="openai"`.
+- `api_key` required (**no hardcoded**; `ProviderError` if empty); `base_url` any OpenAI-compatible endpoint; `temperature`, `timeout`, `json_mode` configurable. `openai.OpenAIError` + transport → `ProviderError`; empty/`None` content → `ProviderError`; unexpected shape → `ProviderError`. No retry (documented limitation).
+- Compatible: OpenAI, Ollama (`http://localhost:11434/v1` + any placeholder key + `json_mode=false` often), LM Studio, vLLM, Groq, OpenRouter. Local providers can use `OPENAI_API_KEY=not-needed`.
+- `OPENAI_JSON_MODE=false` for providers without JSON mode; parser stays strict + lenient only on code-fence. **No `json_schema` strict mode** (only `json_object`); we re-validate with Pydantic.
+
+### Compatibility
+`llm_client.LLMClient is OpenAICompatibleProvider`, `LLMError is ProviderError`. `app.extract_structured` alias `engine.extract_intents`. `schemas.StructuredOutput` alias. `parser.ParseError is schemas.StructuredOutputError`. `parser.parse_structured_output` alias.
+
+---
+
+## 5. JSON parsing & validation (`parser.py`) — strict + defined recovery
+
+`parse_json_object(raw) -> dict`; `parse_provider_extraction`; `parse_intent_extraction_result`; `parse_structured_output`. **`ParseError`.**
+
+**Recovery policy (well-defined + tested), in order:**
+1. reject empty/whitespace-only;
+2. strip surrounding whitespace;
+3. unwrap **one** ```json / ``` fenced block;
+4. **strict `json.loads`; require top-level `dict`.**
+**No arbitrary fragment extraction.** Rejected: **JSON arrays**, **primitives** (string/number/float/bool/null), invalid JSON, **trailing garbage**, **comments**, **trailing commas**, single quotes, **NaN/Infinity** (`parse_constant` + finite check), empty, non-string, **prose-wrapped**, **array-wrapped**, fenced arrays. **Schema validation** (`model_validate`) wrapped as `ParseError`. (Earlier prose-mining was intentionally removed.) `_CODE_FENCE_RE`. UTF-8.
+
+---
+
+## 6. Intent-extraction pipeline & no-fabrication (`engine.py`)
+
+`extract_intents(text, provider, *, reference_datetime=None, timezone=None, language=None) -> IntentExtractionResult`.
+
+1. **`_validate_input`**: string, non-empty after strip, not only-NUL; `original_input` preserved **exactly**. `EngineError`.
+2. NFC normalize (`unicodedata`); original kept. `detect_language`.
+3. **Reference + timezone**: `parse_reference_datetime`; `resolve_timezone`; invalid tz/reference → warning + unresolved (never assume). `reference_datetime` output ISO; `timezone` output IANA.
+4. `prompts.build_messages(normalized, reference_datetime=..., timezone=..., language=...)`.
+5. `provider.complete` → `ProviderError` wrapped `EngineError`.
+6. `parse_provider_extraction`.
+7. **`_finalize`** each intent independently (multi-intent preserved):
+   - recompute `datetime` deterministically from `original_expression` + reference + tz; **provider `resolved_iso8601` ignored**; `original_expression` preserved; no invented time/date.
+   - `intent` normalized; `confidence` validated; task not fabricated.
+   - **clarification safety net**: `create_reminder` + empty `task` → `missing_fields+=task`; `create_reminder` + unresolved `datetime` → `missing_fields+=…`; `requires_clarification = provider_flag OR missing`; `clarification_question` generated (Persian if `fa`, else English) when none. Non-reminder intents not forced.
+8. `_status`: `no_intent` (empty); `needs_clarification`; `partial` (intent warnings); `ok`. `failed` reserved. Overall `warnings` (+ per-intent); mock label; reference/tz notes.
+9. **Reference warnings** when no reference; unknown timezone; unparseable reference. No silent timezone assumption.
+
+**Original goal examples** are supported as **prompt + schema + engine guarantees**, not hardcoded input→output mappings. Offline tests verify pipeline + deterministic logic with **controlled mock responses**; **actual intent-classification accuracy requires a real LLM** (see §10).
+
+- **A** `فردا ساعت ۸ شب یادم بنداز به علی زنگ بزنم` → `create_reminder`, task call Ali, person `علی`, resolved `…T20:00` +tz when reference+tz, no unnecessary clarification.
+- **B** `فردا یادم بنداز با علی تماس بگیرم` → reminder + task + person + **time missing** → `requires_clarification`, no invented time.
+- **C** `یه جوک بگو و فردا ساعت ۹ شب یادم بنداز…` → `tell_joke` + `create_reminder`, both preserved.
+- **D** `یه جوک خنده‌دار بگو` → `tell_joke`/conversational, not reminder.
+- **E** `Remind me tomorrow at 8 PM to call Ali.` → English equivalent.
+- **F** `جمعه ساعت ۸ یادم بنداز` → reminder; **missing task** + **`Friday at 8`-style AM/PM / which-day ambiguity** → `requires_clarification`, `clarification_question`, no fabrication. (The exact strings aren't hardcoded.)
+
+---
+
+## 7. Date/time correctness (`datetime_utils.py`) — deterministic; no guessing
+
+`resolve_datetime(original_expression, reference_datetime, timezone) -> DateTimeInfo`; `parse_reference_datetime`; `resolve_timezone`; `is_valid_timezone`. `zoneinfo.ZoneInfo`. `original_expression` always preserved.
+
+**Resolved to tz-aware ISO-8601 only if ALL hold:** parseable expression; **known timezone** (explicit IANA `timezone`, OR tz-aware reference, never assumed); known day; known time; no ambiguity; **`reference_datetime` present when relative**. Otherwise `resolved_iso8601=null`, `is_resolved=false`, `missing[]`, `ambiguous`, `ambiguity_reason`. **No invented date/time.**
+
+**Reference + timezone:** explicit `reference_datetime` (ISO; naive + `timezone` attached; naive + no tz → unusable; invalid → warning) + `timezone` (IANA). **Never silently assume unknown timezone**; invalid `timezone` → unresolved + warning, no fallback to a guessed zone. **Reference timezone used when no explicit `timezone`** (reference itself tz-aware). CLI `--reference-datetime` + `--timezone`; env `REFERENCE_DATETIME`/`TIMEZONE`; `engine` args.
+
+**Supported deterministic subset (Persian + English):**
+- Relative day: `today/امروز`, `tomorrow/فردا`, `day after tomorrow/پس‌فردا`, `yesterday/دیروز`, weekdays (`Friday`/`جمعه`…; `next/آینده`; needs reference; no guessing which day).
+- Time: `H`, `HH:MM`, `at H`, `8 AM/PM`, `a.m/p.m`, 24h, Persian `ساعت H[:MM]`, dayparts `صبح/ظهر/عصر/شب`; **AM/PM not guessed** (`am_pm` missing + `ambiguous`).
+- Absolute ISO `YYYY-MM-DD` + time (not Jalali).
+- **Persian digits** (U+0660–9 / U+06F0–9 → ASCII).
+- Precision `date|minute`…; `original` not replaced.
+
+**Persian (Farsi):** `language.detect_language` (Persian letters `پ چ ژ گ ی ک` + Persian digits → `fa`; Latin → `en`; else `other`/`unknown`); prompt says EN→EN, FA→FA, **no translation**; UTF-8; `ensure_ascii=False`; NFC; ZWNJ(`\u200c`)/LRM/RLM handled in datetime matching; `original_input` preserved. Relative Persian + Persian digits resolved. **NOT claimed:** accurate Jalali/Shamsi **absolute** calendar conversion; full NLP date parsing; every colloquial phrasing. Persian *quality* ultimately depends on provider LLM for extraction, but **datetime resolution itself is deterministic**.
+
+**Ambiguity** `Friday at 8` / `جمعه ساعت ۸`: no AM/PM guess; which-Friday unknown without reference; → unresolved + `ambiguous` + `missing` + clarification. Unknown timezone → unresolved. Missing time → no invented time.
+
+---
+
+## 8. CLI (`app.py`)
+
+`llm-structured-engine` (console) / `python src/app.py` / `python -m app`. **sync.** `main(argv)->int`.
+
+- Input: positional `text`, `--file PATH` (UTF-8), stdin `-` (or piped). Empty/whitespace → error.
+- `--provider mock|openai`, `--mock-response`, `--mock-response-file`, `--reference-datetime`, `--timezone`, `--compact`, `--indent N`.
+- Config `Config.from_env()` (`.env`). `provider` CLI overrides `LLM_PROVIDER`.
+- **stdout** validated JSON (`model_dump(mode="json")`, `ensure_ascii=False`); **stderr** errors, **no traceback**, **no secrets**.
+- **Exit codes:** `0` success; `1` app/runtime (config, provider, parse, engine, I/O); `2` argparse usage. `original_input` exact; `provider`/`warnings` shown.
+- **Offline:** `LLM_PROVIDER=mock`, no `OPENAI_API_KEY` needed. **Real:** `--provider openai` + key → error if missing key (no key printed).
+
+---
+
+## 9. Configuration (`config.py`, `.env`, `.env.example`) — no hardcoded credentials
+
+**Single `.env`** (gitignored; safe placeholder; no fake credentials) is the **only** place for future real credentials. `load_dotenv(".env")` (no override of real env). `.env.example` template. **Secrets never printed/logged.**
+
+| Var | Default | Notes |
+|---|---|---|
+| `LLM_PROVIDER` | `mock` | `mock`\|`openai` |
+| `OPENAI_API_KEY` | — | required **only** `openai`; no default; never hardcoded |
+| `OPENAI_BASE_URL` | `https://api.openai.com/v1` | any OpenAI-compatible |
+| `OPENAI_MODEL` | `gpt-4o-mini` | provider model |
+| `OPENAI_TEMPERATURE` | `0.0` | 0 for structured |
+| `OPENAI_TIMEOUT` | `60.0` | seconds; >0 |
+| `OPENAI_JSON_MODE` | `true` | `json_object`; false for providers w/o it |
+| `MOCK_RESPONSE` | — | controlled mock raw response |
+| `REFERENCE_DATETIME` / `TIMEZONE` | — | date/time context defaults |
+
+Invalid provider/number/bool → `ConfigError`. `Config` frozen. `from_env(env=…, dotenv_path=…)` testable.
+
+---
+
+## 10. What requires a real LLM / API key (NOT verifiable offline)
+
+The architecture enables real providers; **offline tests don't prove model accuracy.** Requires `LLM_PROVIDER=openai` + `OPENAI_API_KEY` (+ base URL/model) and a real call:
+
+- **Actual intent-classification accuracy** on real Persian/English (incl. colloquial, mixed, code-switching); `intent`/`task` quality; entity extraction quality; `confidence` calibration.
+- **LLM producing schema-valid JSON** (mitigated by `json_object` + strict re-validation + no trusting resolved datetimes, but provider behavior varies).
+- **Provider-specific JSON-mode** support (`OPENAI_JSON_MODE=false` fallback); provider `json_schema` strict mode not used.
+- **Real `chat.completions` request/response** against a live endpoint (wrapper verified with a mocked SDK; no live call made).
+- **Jalali/Shamsi absolute conversion**, **`zoneinfo` tz database freshness**, **all** NLP date phrasings (only deterministic subset + LLM fallback; LLM output still passed through deterministic resolver which can mark unresolved).
+- **LLM semantic no-fabrication** beyond deterministic safeguards + prompt (we recompute datetime + require fields, but can't prove a model never invents `task`/entities; strict validation rejects malformed, not semantically wrong-but-valid).
+
+### Known limitations
+- Single-shot; **no retry/repair** on transient API error or invalid model JSON; no streaming; no `seed`.
+- `confidence` is model-self-reported (not recalibrated); `status=failed` not produced by `engine` (CLI returns error); `partial` only for intent warnings.
+- Deterministic datetime covers a **subset**; no Jalali absolute; no DST edge-case exhaustive tests; no `reference_datetime` auto-"now" (must be explicit); no `datetime` range/duration; no Persian month names (relies on LLM + preserved original).
+- `extra="ignore"` silently drops unknown keys; `intent` open set (not a closed enum); `language` `other/unknown`.
+- Mock is rule-free controlled/safe output, **not** NLU.
+- No authentication/rate-limit/cost tracking; no concurrency; sync.
+- Not a git repo in this environment; no automated `git diff`; verified file inventory + secret scan manually.
+
+---
+
+## 11. Testing (offline; no key; no network) + quality
+
+`pytest` (config `pythonpath=src`, `testpaths=tests`). **All mocked** (`MockProvider`, `MagicMock` SDK). No real API. 
+
+- `test_schemas.py` — schema, normalization, confidence range, entity, DateTimeInfo ISO/tz, multi-intent, alias, rejection, JSON-schema-for-prompt, Persian.
+- `test_parser.py` — object-only, fence, whitespace, **reject arrays/primitives/empty/invalid/trailing/comments/NaN/Infinity**, no-fragment-salvage, schema validation, provider parse, alias, **defined recovery**.
+- `test_datetime.py` — Persian+English relative, ref+tz, Asia/Tehran/UTC, Persian digits, daypart, weekday, 24h, ISO, original preserved, **no invented time/date, AM/PM not guessed, which-Friday, unknown tz not assumed, naive-ref, invalid ref, empty**.
+- `test_engine.py` — **examples A–F**, multi-intent, conversational, Persian/English, original preserved, language, no-fabrication, clarification, unknown tz, no-reference, mock-labeled, provider-error, invalid output, empty.
+- `test_llm_client.py` — request shape, json mode, error wrap, empty, missing key, aliases, **mock**, factory, **no secret leak**.
+- `test_config.py` — defaults, mock no key, provider, invalid, mock response.
+- `test_app.py` — **offline CLI**, Persian+English, **multi-intent**, unicode, compact, stdin/file, empty, malformed/array reject, **exit codes**, missing key, no traceback.
+
+**Commands:** `pytest`, `pytest -q`, `ruff check src tests`, `python -m compileall src`. Offline CLI checks in §8. (Earlier full suite run: see final report.)
+
+---
+
+## 12. Design decisions & rationale
+
+- **Strict provider-schema validation + lenient ONLY code-fence**, not arbitrary fragment salvage (§5). 
+- **Deterministic re-derivation of `datetime`** + ignoring provider-resolved value; strict no-invention; **never assume unknown tz** (§6/§7).
+- **Clarification safety net** for `create_reminder`, honest `missing_fields`, generated concise bilingual question; no fabricated task (§6).
+- **Multi-intent** list; nothing overwrites; `_finalize` per intent (§3/§6).
+- **Provider protocol + mock + openai**; default mock; no faking; clean offline; real provider added by config only (§4/§10).
+- **Sync** simplicity; no unnecessary deps; Pydantic v2; `StrEnum`; `zoneinfo`.
+- **`original_input` unstripped**; `original_expression` preserved; Persian Unicode normalized for matching only.
+- **Backward-compatible aliases** while fixing actual goal mismatch (`StructuredOutput`, `LLMClient`, `parse_structured_output`, `extract_structured`).
+- **Persian support** deterministic at language+digit+relative-time layer; **not** claiming Jalali conversion.
+- **Credentials only in single `.env`**; gitignored; never printed.
+
+---
+
+## 13. Enabling a real provider later (no core rewrite)
+
+```bash
+# edit ONLY .env
+LLM_PROVIDER=openai
+OPENAI_API_KEY=…            # real key; never commit
+OPENAI_BASE_URL=https://api.openai.com/v1   # or any OpenAI-compatible URL
+OPENAI_MODEL=gpt-4o-mini
+OPENAI_JSON_MODE=true       # false if provider lacks JSON mode
+```
+Then `llm-structured-engine "…" --reference-datetime … --timezone Asia/Tehran`. No code changes; engine/provider contract unchanged; tests remain offline. Provide reference+timezone for reliable Persian/English relative-date resolution.
+
+## 14. Quick run
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate && pip install -e ".[dev]"
+env -u OPENAI_API_KEY llm-structured-engine "Remind me tomorrow at 8 PM to call Ali." \
+  --reference-datetime 2026-11-29T10:00:00+00:00 --timezone UTC
+pytest
+```
+
+Offline mock; no API key; no network; Persian + English; multi-intent; strict validated JSON.
