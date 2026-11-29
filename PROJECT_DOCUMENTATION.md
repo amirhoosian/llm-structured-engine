@@ -262,3 +262,34 @@ pytest
 ```
 
 Offline mock; no API key; no network; Persian + English; multi-intent; strict validated JSON.
+
+---
+
+## Evaluation engine (Phase: semantic quality; offline-first; reuses provider abstraction)
+
+`evals/`. **Reuses** `extract_intents`, Pydantic schemas, `build_provider`, `resolve_datetime`, `MockProvider`. No new deps. No `.env` change; no Kilo model change; no real API in dev/testing; no push/deploy. Backward-compatible `python3 evals/run_eval.py [DATASET]`. Persian docs `evals/README.fa.md`. Per-file <200 where reasonable (scoring split `evals/scoring.py`).
+
+**Architecture**
+- `evals/dataset.py` — `EvalCase` (Pydantic v2) + `load_dataset` (JSONL; kind validation; duplicate-id; `kind∈{engine,datetime,language,parser,engine_reject}`) + `dataset_version` (sha256) + `CATEGORIES`. Cases NOT hardcoded in engine.
+- `evals/scoring.py` — per-case `eval_engine`/`eval_datetime`/`eval_language`/`eval_parser`/`eval_engine_reject`, `CaseResult`, `run_case`, `_Counting`.
+- `evals/metrics.py` — `prf`, `MetricBook`. 
+- `evals/report.py` — `build_report` + `write_report` + `redact` (drops key/token/secret/password/credential keys; no secrets).
+- `evals/run_eval.py` — `run`, `main`, modes. 
+- `evals/dataset.jsonl` (111 regression) + `evals/persian_dataset.jsonl` (~200 curated Persian; `evals/make_persian_dataset.py`).
+
+**Modes**
+1. **offline_deterministic** (default): no creds/network; controlled `MockProvider` for `kind=engine` + pure funcs. Measures ENGINE + DETERMINISTIC correctness, **NOT real LLM semantic accuracy**. `is_real_llm_evaluation=false`, `track2...NOT EVALUATED`, `api_calls_made=0`. 
+2. **real_provider**: same `kind=engine` cases via `build_provider(replace(config, provider=...))` (mock|openai|kilo; e.g. **Kilo `kilo-auto/free`**, `KILO_API_KEY` from `.env`, never printed; provider+model recorded). **Explicit `--mode real --confirm`; refuses without `--confirm`; never silently spends credits; `_Counting` records `api_calls_made`.** Not run in tests (mocked). `is_real_llm_evaluation=true`. In real mode, `mock` is ignored; non-`engine` kinds skipped.
+
+**CLI**: `python3 evals/run_eval.py [--persian|DATASET] [--mode offline|real] [--provider kilo|openai|mock] [--confirm] [--json] [--report PATH]`. No `API key` output.
+
+**Metric definitions** (multi-label; `confidence` NOT correctness; micro-aggregated; empty==empty→1):
+- `intent_detection_accuracy` = exact expected-intent-set match rate over intent-scored cases. `intent_precision=TP/(TP+FP)`, `intent_recall=TP/(TP+FN)`, `intent_f1=2PR/(P+R)`. `multi_intent_accuracy` = fraction with correct count + ids (multiple expected intents handled; no merging/loss). `entity_precision/recall/f1` on entity-name sets. `datetime_accuracy` on `datetime_resolved`+`datetime_iso`. `clarification_accuracy` on `requires_clarification`. `unsupported_invented_rate` = (schema-invalid OR invented task/entity/datetime OR unsupported→intent)/applicable; lower better. `schema_validity_rate`. `overall_case_pass_rate`. Per-category. Failure examples + categories. (Reported metrics computed; nothing manufactured.)
+
+**Persian dataset** categories (≈14 required + `negative_no_invention`): single_intent, multiple_intents, ambiguous, missing_information, requires_clarification, persian_dates, relative_datetime, time_timezone, numbers_entities, informal_persian, mixed_language, conversational, unsupported, long_context, negation_correction, negative_no_invention. Persian `fa`, Persian digits, ZWNJ, relative `امروز/فردا/پس‌فردا/دیروز/جمعه/ساعت/صبح/شب`, `kilo-auto`... not hardcoded. Unknown timezone/no-reference → unresolved (not assumed). Jalali absolute NOT claimed.
+
+**No inflated claims**: offline `1.0` == engine + controlled-mock fidelity, not real semantic accuracy. Real semantic accuracy only in `real_provider` + reported as measured.
+
+**Tests** `tests/test_evals.py`: metric math (P/R/F1, micro, multi, confidence-not-correctness, empty), dataset validation, no-secret redaction, `build_report`/`write_report`, offline mode, backward-compat shape, CLI, real-provider mode + `--confirm` + mocked provider + no secrets.
+
+**Verify**: `pytest`, `ruff check`, `compileall`, `python3 evals/run_eval.py`, `python3 evals/run_eval.py --persian`.

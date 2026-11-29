@@ -178,3 +178,25 @@ No code changes. Local free providers: `OPENAI_BASE_URL=http://localhost:11434/v
 **Foundational engine / active development.** The goal is a clean, understandable, testable core plus honest documentation of what works offline vs. what needs a real model — not an autonomous assistant. Built while learning AI Engineering; issues and discussion welcome. License: MIT.
 
 Deep reference: **[PROJECT_DOCUMENTATION.md](PROJECT_DOCUMENTATION.md)**.
+
+## Evaluation engine (offline-first; Persian + English; no API key)
+
+Measures **semantic quality** of intent extraction, not just schema validity. See **`PROJECT_DOCUMENTATION.md`** + **`evals/`** + **`evals/README.fa.md`** (Persian).
+
+```bash
+# offline deterministic, reproducible, no network, no credentials (existing command preserved)
+python3 evals/run_eval.py                                   # evals/dataset.jsonl
+python3 evals/run_eval.py --persian                         # ~200 curated Persian cases (evals/persian_dataset.jsonl)
+python3 evals/run_eval.py --json --report evals/report.json # machine-readable report
+# regenerate the Persian dataset
+python3 evals/make_persian_dataset.py
+
+# real provider evaluation: EXPLICIT opt-in; spends credits; needs your `.env`
+python3 evals/run_eval.py --persian --mode real --provider kilo --confirm --report evals/report.json
+```
+
+**Two modes.** **Offline deterministic** uses controlled `MockProvider` + pure functions — measures **engine + deterministic correctness, NOT real LLM semantic accuracy**. **Real provider** runs the *same* dataset through `build_provider` (mock|openai|kilo); explicit `--mode real --confirm`; never silently spends credits; no keys in reports. (Real mode is not run in CI/tests.)
+
+**Metrics** (definitions in PROJECT_DOCUMENTATION.md): intent detection accuracy; intent precision/recall/F1 (multi-label); multi-intent accuracy; entity precision/recall/F1; datetime accuracy; clarification accuracy; unsupported/invented rate; schema validity; overall case pass rate; per-category. **Model `confidence` is never treated as proof of correctness.** Reports: total/passed/failed, per-category, failure examples, provider/model, timestamp, dataset version. **No secrets.** **No inflated 100% semantic claims** — offline numbers measure engine fidelity; real LLM accuracy requires `--mode real`. **Backward compatible** `python3 evals/run_eval.py [DATASET]`.
+
+**Kilo `kilo-auto/free`.** Real Kilo evaluation uses your existing `.env` (`LLM_PROVIDER=kilo`, `KILO_API_KEY`, `KILO_BASE_URL`, `KILO_MODEL`); nothing is changed; no key printed; no real call during development/testing.
