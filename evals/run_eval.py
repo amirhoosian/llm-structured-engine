@@ -48,8 +48,9 @@ def _accuracy(dim_scores: dict[str, list[float]], dim: str) -> float | None:
 
 
 def run(dataset_path: Path, *, mode: str = "offline_deterministic", provider_name: str = "mock",
-        provider: Provider | None = None, model: str | None = None, api_calls_made: int = 0) -> dict:
-    cases = load_dataset(dataset_path)
+        provider: Provider | None = None, model: str | None = None, api_calls_made: int = 0,
+        cases: list | None = None) -> dict:
+    cases = cases if cases is not None else load_dataset(dataset_path)
     dim_scores: dict[str, list[float]] = {}
     book = MetricBook()
     results: list[CaseResult] = []
@@ -69,6 +70,10 @@ def run(dataset_path: Path, *, mode: str = "offline_deterministic", provider_nam
                       for r in results if not r.passed][:10]
     metrics = book.report()
     accuracy_per_dimension = {d: _accuracy(dim_scores, d) for d in DIMS}
+    # accurate API call counting (one per provider call; no silent retries)
+    counted = getattr(provider, "calls", None)
+    if isinstance(counted, int):  # _Counting.calls; not MockProvider.calls (a list)
+        api_calls_made = counted
 
     report = build_report(
         mode=mode, provider=provider_name, model=model, dataset_version=dataset_version(dataset_path),
@@ -99,6 +104,10 @@ def run(dataset_path: Path, *, mode: str = "offline_deterministic", provider_nam
 
 def main(argv: list[str] | None = None) -> int:
     import argparse
+    from dataclasses import replace
+
+    from subset import category_distribution, select_subset
+
     argv = argv if argv is not None else sys.argv[1:]
     ap = argparse.ArgumentParser(prog="evals/run_eval.py", description="Offline-first intent-extraction evaluation.")
     ap.add_argument("dataset", nargs="?", default=None, help="JSONL dataset (default: evals/dataset.jsonl; --persian for Persian set).")
@@ -108,13 +117,21 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--confirm", action="store_true", help="REQUIRED for real mode: explicitly allow API calls (spends credits).")
     ap.add_argument("--report", default=None, help="Write machine-readable JSON report to this path.")
     ap.add_argument("--json", action="store_true", help="Print full JSON report.")
+    ap.add_argument("--limit", type=int, default=None, help="Deterministic subset size (category-diverse); default full.")
+    ap.add_argument("--subset", default="category_diverse", choices=["category_diverse", "first"], help="Subset strategy.")
+    ap.add_argument("--seed", default="llm-structured-engine", help="Seed label for reproducible subset (no randomness).")
     args, _ = ap.parse_known_args(argv)
 
-    # backward compat: bare positional dataset path
     dataset = Path(args.dataset) if args.dataset else (PERSIAN_DATASET if args.persian else DEFAULT_DATASET)
     mode = "offline_deterministic" if args.mode == "offline" else "real_provider"
 
-    provider_name = "mock"; model = None; provider = None; api_calls = 0
+    # deterministic subset selection (reproducible IDs; category diversity) BEFORE execution
+    all_cases = load_dataset(dataset)
+    selected = select_subset(all_cases, limit=args.limit, strategy=args.subset, seed=args.seed)
+    selected_ids = [c.id for c in selected]
+    expected_api_calls = len(selected) if mode == "real_provider" else 0
+
+    provider_name = "mock"; model = None; provider = None
     if mode == "real_provider":
         if not args.confirm:
             print("REFUSING real-provider evaluation without explicit `--confirm`. "
@@ -122,24 +139,34 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         config = Config.from_env()
         provider_name = args.provider
-        # reuse existing provider abstraction; no key is printed. NOT run in tests.
-        from dataclasses import replace
-
         from llm_client import (
             build_provider,  # lazy: openai only needed for real provider
         )
         provider = _Counting(build_provider(replace(config, provider=args.provider)))
         model = provider.model
+        # DISPLAY expected number of API calls BEFORE execution; no silent retries; explicit confirm required
+        print(f"REAL PROVIDER evaluation: provider={provider_name} model={model} "
+              f"cases={len(selected)} expected_api_calls={expected_api_calls} "
+              f"(one API call per case; no silent retries; spends credits; explicit --confirm given).", file=sys.stderr)
 
-    api_calls = provider.calls if isinstance(provider, _Counting) else api_calls
-    report = run(dataset, mode=mode, provider_name=provider_name, provider=provider, model=model, api_calls_made=api_calls)
+    report = run(dataset, mode=mode, provider_name=provider_name, provider=provider, model=model, cases=selected)
+
+    # actual API calls counted AFTER execution (previously read before -> always 0)
+    api_calls = int(getattr(provider, "calls", 0))
+    report["api_calls_made"] = api_calls
+    report["expected_api_calls"] = expected_api_calls
+    report["subset"] = {
+        "applied": args.limit is not None, "strategy": args.subset, "seed": args.seed,
+        "requested_limit": args.limit, "selected_count": len(selected), "selected_ids": selected_ids,
+        "category_distribution": category_distribution(selected),
+    }
 
     if args.report:
         write_report(report, args.report)
     if args.json or not args.report:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
-        print(json.dumps({k: report[k] for k in ("mode", "provider", "model", "total_cases", "passed", "failed", "metrics")}, ensure_ascii=False, indent=2))
+        print(json.dumps({k: report[k] for k in ("mode", "provider", "model", "total_cases", "passed", "failed", "metrics", "subset", "api_calls_made", "expected_api_calls")}, ensure_ascii=False, indent=2))
     return 0
 
 

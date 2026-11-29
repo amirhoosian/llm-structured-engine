@@ -9,11 +9,11 @@ from dataset import EvalCase
 from metrics import MetricBook
 
 from datetime_utils import resolve_datetime
-from engine import extract_intents
+from engine import EngineError, extract_intents
 from language import detect_language
 from mock_provider import MockProvider
 from parser import ParseError, parse_json_object
-from provider import Provider
+from provider import Provider, ProviderError
 from schemas import IntentExtractionResult
 
 
@@ -37,9 +37,15 @@ def eval_engine(case: EvalCase, dim_scores: dict[str, list[float]], book: Metric
     prov = provider or MockProvider(default_response=json.dumps(case.mock or {}, ensure_ascii=False))
     try:
         result = extract_intents(raw, prov, reference_datetime=ctx.get("reference_datetime"), timezone=ctx.get("timezone"))
-    except Exception as exc:  # noqa: BLE001 - harness records, doesn't crash
+    except ParseError:  # provider returned invalid JSON / schema -> NOT a semantic miss; no output to score
         book.add_schema(False); book.add_case(False); _score(dim_scores, "structured_output_reliability", False)
-        return CaseResult(case.id, case.kind, case.category, False, ["engine_error"], str(exc)[:200])
+        return CaseResult(case.id, case.kind, case.category, False, ["invalid_output"], "provider output failed JSON/schema validation")
+    except (ProviderError, EngineError):  # provider/transport/orchestration failure -> NOT semantic
+        book.add_schema(False); book.add_case(False); _score(dim_scores, "structured_output_reliability", False)
+        return CaseResult(case.id, case.kind, case.category, False, ["provider_failure"], "provider call failed")  # no exception text; never leak credentials
+    except Exception:  # noqa: BLE001 - harness records, doesn't crash
+        book.add_schema(False); book.add_case(False); _score(dim_scores, "structured_output_reliability", False)
+        return CaseResult(case.id, case.kind, case.category, False, ["engine_error"], "engine error")
 
     assert isinstance(result, IntentExtractionResult)
     _score(dim_scores, "structured_output_reliability", True); book.add_schema(True)
