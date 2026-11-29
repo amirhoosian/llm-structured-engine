@@ -11,11 +11,16 @@ import os
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from dotenv import load_dotenv
+from dotenv import find_dotenv, load_dotenv
 
 __all__ = ["PROVIDER_NAMES", "Config", "ConfigError"]
 
 PROVIDER_NAMES = ("mock", "openai", "kilo")
+
+# Project root (parent of `src/`). `.env` here is loaded regardless of the
+# process current working directory; a `.env` in CWD also works. Real
+# environment variables ALWAYS take precedence (never overridden).
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_MODEL = "gpt-4o-mini"
 _TRUE = {"1", "true", "yes", "on"}
@@ -49,8 +54,7 @@ class Config:
         dotenv_path: str | os.PathLike[str] | None = ".env",
     ) -> Config:
         if env is None:
-            if dotenv_path is not None:
-                load_dotenv(dotenv_path)  # no-op if missing; does not override real env
+            _load_dotenv(dotenv_path)  # robust `.env` discovery; never overrides real env
             environ: Mapping[str, str] = os.environ
         else:
             environ = env
@@ -81,6 +85,45 @@ class Config:
             temperature=temperature, timeout=timeout, json_mode=json_mode, mock_response=mock_response,
             kilo_api_key=kilo_api_key, kilo_base_url=kilo_base_url, kilo_model=kilo_model,
         )
+
+
+def _load_dotenv(dotenv_path: str | os.PathLike[str] | None) -> bool:
+    """Robustly load `.env` without overriding real environment variables.
+
+    Order (first existing wins for *finding* a file; values never override env):
+      1. explicit `dotenv_path` (if it is a file);
+      2. `.env` in the current working directory;
+      3. `.env` at the project root (`<project>/`, parent of `src/`);
+      4. python-dotenv `find_dotenv()` (walks upward from CWD).
+    `dotenv_path=None` disables loading. Returns True if any file was loaded.
+    Never prints secret values. """
+    if dotenv_path is None:
+        return False
+
+    candidates: list[str] = []
+    explicit = os.fspath(dotenv_path)
+    candidates.append(explicit)
+    # Only auto-discover extra locations when caller used the default ".env".
+    if explicit == ".env":
+        candidates.append(os.path.join(os.getcwd(), ".env"))
+        candidates.append(os.path.join(_PROJECT_ROOT, ".env"))
+
+    loaded = False
+    seen: set[str] = set()
+    for cand in candidates:
+        real = os.path.abspath(cand)
+        if real in seen or not os.path.isfile(real):
+            continue
+        seen.add(real)
+        if load_dotenv(real, override=False):
+            loaded = True
+
+    if not loaded:
+        found = find_dotenv(usecwd=True)
+        if found and os.path.abspath(found) not in seen:
+            loaded = load_dotenv(found, override=False) or loaded
+
+    return loaded
 
 
 def _float(raw: str | None, default: float, name: str) -> float:

@@ -80,7 +80,7 @@ def test_cli_default_mock_no_key_no_response(monkeypatch: pytest.MonkeyPatch, ca
 
 def test_cli_openai_provider_missing_key_clean_error(monkeypatch: pytest.MonkeyPatch, capsys) -> None:
     monkeypatch.setenv("LLM_PROVIDER", "mock")
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "")  # explicitly empty; `.env` cannot override; no network
     rc = main(["x", "--provider", "openai"])
     assert rc == 1
     err = capsys.readouterr().err

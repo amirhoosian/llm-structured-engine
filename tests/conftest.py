@@ -23,3 +23,6 @@ def _isolate_env(monkeypatch: pytest.MonkeyPatch) -> None:
     for var in _ENV_VARS:
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("LLM_PROVIDER", "mock")  # offline default; tests can override
+    # Explicitly EMPTY provider key: `.env` loading never overrides real env vars,
+    # so a real project `.env` key can't leak into tests or trigger network calls.
+    monkeypatch.setenv("OPENAI_API_KEY", "")
