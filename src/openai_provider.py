@@ -30,11 +30,20 @@ class OpenAICompatibleProvider:
         timeout: float = 60.0,
         json_mode: bool = True,
         client: openai.OpenAI | None = None,
+        name: str = "openai",
+        api_key_env: str = "OPENAI_API_KEY",
+        model_env: str = "OPENAI_MODEL",
     ) -> None:
         if not api_key or not api_key.strip():
             raise ProviderError(
-                "OPENAI_API_KEY is not set. Set it in `.env`, or use LLM_PROVIDER=mock for offline use."
+                f"{api_key_env} is not set. Set it in `.env`, or use LLM_PROVIDER=mock for offline use."
             )
+        if not model or not model.strip():
+            raise ProviderError(
+                f"{model_env} is not set. Set a provider-compatible model in `.env`."
+            )
+        self.name = name
+        self.model = model
         self._model = model
         self._temperature = temperature
         self._json_mode = json_mode

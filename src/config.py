@@ -15,7 +15,7 @@ from dotenv import load_dotenv
 
 __all__ = ["PROVIDER_NAMES", "Config", "ConfigError"]
 
-PROVIDER_NAMES = ("mock", "openai")
+PROVIDER_NAMES = ("mock", "openai", "kilo")
 DEFAULT_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_MODEL = "gpt-4o-mini"
 _TRUE = {"1", "true", "yes", "on"}
@@ -36,6 +36,10 @@ class Config:
     timeout: float = 60.0
     json_mode: bool = True
     mock_response: str | None = None
+    # Kilo Gateway (OpenAI-compatible); used when provider == "kilo". No hardcoded credentials.
+    kilo_api_key: str = ""
+    kilo_base_url: str = "https://ai-gateway.kilo.ai/api/v1"
+    kilo_model: str = ""
 
     @classmethod
     def from_env(
@@ -68,9 +72,14 @@ class Config:
         json_mode = _bool(environ.get("OPENAI_JSON_MODE"), True, "OPENAI_JSON_MODE")
         mock_response = environ.get("MOCK_RESPONSE") or None
 
+        kilo_api_key = (environ.get("KILO_API_KEY") or "").strip()
+        kilo_base_url = (environ.get("KILO_BASE_URL") or "").strip() or "https://ai-gateway.kilo.ai/api/v1"
+        kilo_model = (environ.get("KILO_MODEL") or "").strip()
+
         return cls(
             provider=provider, api_key=api_key, base_url=base_url, model=model,
             temperature=temperature, timeout=timeout, json_mode=json_mode, mock_response=mock_response,
+            kilo_api_key=kilo_api_key, kilo_base_url=kilo_base_url, kilo_model=kilo_model,
         )
 
 

@@ -12,7 +12,7 @@ from typing import Protocol, TypedDict, runtime_checkable
 
 __all__ = ["PROVIDER_NAMES", "ChatMessage", "Provider", "ProviderError"]
 
-PROVIDER_NAMES = ("mock", "openai")
+PROVIDER_NAMES = ("mock", "openai", "kilo")
 
 
 class ChatMessage(TypedDict):

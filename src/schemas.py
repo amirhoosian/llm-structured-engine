@@ -198,7 +198,8 @@ class IntentExtractionResult(BaseModel):
     warnings: list[str] = Field(default_factory=list)  # unresolved info / issues
     reference_datetime: str | None = None  # explicit reference used for relative dates
     timezone: str | None = None  # explicit tz used; null if unknown
-    provider: str = "unknown"  # which provider produced this (e.g. "mock", "openai")
+    provider: str = "unknown"  # which provider produced this (e.g. "mock", "openai", "kilo")
+    model: str | None = None  # model identifier used by the provider, when known
     schema_version: str = SCHEMA_VERSION
 
 

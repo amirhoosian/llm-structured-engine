@@ -92,7 +92,7 @@ Responsibilities are separated: **schemas** (`schemas.py`), **orchestration** (`
 `Provider` protocol: `complete(messages) -> raw string`. Selectable with `LLM_PROVIDER` / `--provider`:
 
 - **MockProvider (default; `mock`)** — deterministic, **offline, no API key**. Returns a **safe schema-valid** payload, or **controlled** responses (`responder`, FIFO `responses`, `default_response`, `--mock-response[-file]`, `MOCK_RESPONSE`). Records calls. **Not a real LLM**; results are labeled `provider="mock"` + a warning, and still go through the *same* strict parser + validation + deterministic engine. **Offline mock tests do not prove real LLM accuracy.**
-- **OpenAICompatibleProvider (`openai`)** — **real** `openai.OpenAI` Chat Completions against any **OpenAI-compatible** `OPENAI_BASE_URL` (OpenAI, Ollama, LM Studio, vLLM, Groq, OpenRouter, …). `json_object` mode + strict re-validation. `OPENAI_API_KEY` required, **no hardcoded credentials**. Adding a key enables a real model **without rewriting the core engine**.
+- **OpenAICompatibleProvider (`openai`; also powers `kilo`)** — **real** `openai.OpenAI` Chat Completions against any **OpenAI-compatible** `OPENAI_BASE_URL` (OpenAI, Ollama, LM Studio, vLLM, Groq, OpenRouter, …). `json_object` mode + strict re-validation. `OPENAI_API_KEY` required, **no hardcoded credentials**. Adding a key enables a real model **without rewriting the core engine**.
 
 Backward-compatible aliases: `LLMClient`, `LLMError`, `StructuredOutput`, `parse_structured_output`, `extract_structured`, `ParseError`. `build_provider(config)`.
 
@@ -127,6 +127,27 @@ pytest                 # offline; no API key; no network; mocked provider + mock
 ruff check src tests   # static checks (if ruff installed)
 python -m compileall -q src tests
 ```
+
+## Kilo Gateway (real LLM, OpenAI-compatible)
+
+[Kilo Gateway](https://kilo.ai) is supported as a first-class **`kilo`** provider via the same OpenAI-compatible path (existing `mock` + `openai` still work; nothing in the engine changes). Edit **only `.env`** (gitignored; never commit your key; nothing is hardcoded; your key is never printed):
+
+```bash
+LLM_PROVIDER=kilo
+KILO_API_KEY=…                 # your key; entered ONLY in .env, never in chat
+KILO_BASE_URL=https://ai-gateway.kilo.ai/api/v1
+KILO_MODEL=…                   # a model available to your account; NO default
+```
+
+**Choose a model** by setting `KILO_MODEL` to an identifier available to your account (check your Kilo dashboard, or the gateway's model list with your key when ready; model availability depends on your account). No model name is hardcoded. **JSON mode:** `OPENAI_JSON_MODE=true` (default) sends `response_format={"type":"json_object"}`; **not every model supports it** — set `OPENAI_JSON_MODE=false` if your chosen model rejects it; output is strictly re-validated regardless. `OPENAI_TEMPERATURE`/`OPENAI_TIMEOUT` apply.
+
+**First real test (not run automatically; you run it after adding your key):**
+```bash
+llm-structured-engine --provider kilo "یه جوک خنده‌دار بگو"
+```
+One short Persian intent-extraction request through the normal pipeline + schema validation; prints validated JSON with `"provider": "kilo"` and `"model": …`; fails gracefully on missing key, missing model, connectivity, auth, or invalid JSON; **never prints secrets**. **Switch back to offline mock:** `LLM_PROVIDER=mock` (no key needed).
+
+## Configure a real provider later
 
 ## Configure a real provider later
 

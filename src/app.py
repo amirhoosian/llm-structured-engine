@@ -33,7 +33,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("text", nargs="?", help="Message to analyze. Use '-' to read from stdin.")
     p.add_argument("--file", type=Path, help="Read input text from a UTF-8 file.")
-    p.add_argument("--provider", choices=["mock", "openai"], help="Provider (env LLM_PROVIDER; default mock).")
+    p.add_argument("--provider", choices=["mock", "openai", "kilo"], help="Provider (env LLM_PROVIDER; default mock).")
     p.add_argument("--mock-response", help="Controlled raw provider response for the mock provider.")
     p.add_argument("--mock-response-file", type=Path, help="Read controlled mock response from a UTF-8 file.")
     p.add_argument("--reference-datetime", help="Explicit reference ISO-8601 datetime for relative dates (env REFERENCE_DATETIME).")

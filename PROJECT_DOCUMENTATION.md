@@ -67,7 +67,7 @@ CLI (app.py)
 
 ## 4. Provider abstraction (API-key-free; no faking)
 
-`Provider` protocol (`provider.py`): `name: str`; `complete(messages) -> str`. Provider selection `LLM_PROVIDER` = **`mock` (default)** | `openai`; CLI `--provider`. `build_provider(config, mock_response=...)`. Core engine depends only on `Provider`. **No real external calls in tests; no API key required.**
+`Provider` protocol (`provider.py`): `name: str`; `complete(messages) -> str`. Provider selection `LLM_PROVIDER` = **`mock` (default)** | `openai` | `kilo`; CLI `--provider`. `build_provider(config, mock_response=...)`. Core engine depends only on `Provider`. **No real external calls in tests; no API key required.**
 
 ### Offline `MockProvider` (`mock_provider.py`) — deterministic, NOT a real LLM
 - `responder(messages)->str`, or `responses` queue (FIFO; single string ok), or `default_response`, else **safe schema-valid `{"language": null, "intents": []}`**. `name="mock"`. Records `.calls`. No network, no key. CLI `--mock-response` / `--mock-response-file` / `MOCK_RESPONSE`.
@@ -78,6 +78,14 @@ CLI (app.py)
 - `api_key` required (**no hardcoded**; `ProviderError` if empty); `base_url` any OpenAI-compatible endpoint; `temperature`, `timeout`, `json_mode` configurable. `openai.OpenAIError` + transport → `ProviderError`; empty/`None` content → `ProviderError`; unexpected shape → `ProviderError`. No retry (documented limitation).
 - Compatible: OpenAI, Ollama (`http://localhost:11434/v1` + any placeholder key + `json_mode=false` often), LM Studio, vLLM, Groq, OpenRouter. Local providers can use `OPENAI_API_KEY=not-needed`.
 - `OPENAI_JSON_MODE=false` for providers without JSON mode; parser stays strict + lenient only on code-fence. **No `json_schema` strict mode** (only `json_object`); we re-validate with Pydantic.
+
+### Kilo Gateway (`kilo`) — OpenAI-compatible
+
+`PROVIDER_NAMES` includes `kilo`. `LLM_PROVIDER=kilo`; provider constructs the **same** `OpenAICompatibleProvider` (no engine duplication; `name="kilo"`, `api_key_env="KILO_API_KEY"`, `model_env="KILO_MODEL"`). Env: **`KILO_API_KEY`** (required; no hardcoded; never printed; entered only in `.env`; gitignored; not committed), **`KILO_BASE_URL`** (default `https://ai-gateway.kilo.ai/api/v1`), **`KILO_MODEL`** (required; no default; set a model available to your account; model identifiers are provider-specific; not verified offline; no real call made). `OPENAI_TEMPERATURE`/`OPENAI_TIMEOUT`/`OPENAI_JSON_MODE` apply. **JSON mode is not guaranteed for every Kilo model** — `OPENAI_JSON_MODE=false` disables `response_format`; strict Pydantic re-validation + defined parsing remains. **Missing `KILO_API_KEY` → `ProviderError(KILO_API_KEY…)`; missing `KILO_MODEL` → `ProviderError(KILO_MODEL…)`.** `mock` + `openai` unchanged. Result `provider="kilo"`, `model=KILO_MODEL`. **Offline tests mock the SDK; no network.** Switch back: `LLM_PROVIDER=mock`. First real test (user runs after adding key; not run here):
+
+```bash
+llm-structured-engine --provider kilo "یه جوک خنده‌دار بگو"
+```
 
 ### Compatibility
 `llm_client.LLMClient is OpenAICompatibleProvider`, `LLMError is ProviderError`. `app.extract_structured` alias `engine.extract_intents`. `schemas.StructuredOutput` alias. `parser.ParseError is schemas.StructuredOutputError`. `parser.parse_structured_output` alias.

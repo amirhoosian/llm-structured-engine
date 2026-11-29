@@ -90,6 +90,7 @@ def extract_intents(
         reference_datetime=(reference_dt.isoformat() if reference_dt else None),
         timezone=tzname,
         provider=provider.name,
+        model=getattr(provider, "model", None),
     )
 
 
