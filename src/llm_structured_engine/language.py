@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import unicodedata
 
-from schemas import Language
+from .schemas import Language
 
 __all__ = ["PERSIAN_DIGITS", "detect_language", "normalize_digits", "normalize_unicode"]
 

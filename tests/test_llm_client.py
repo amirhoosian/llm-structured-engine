@@ -1,95 +1,14 @@
-"""Provider abstraction tests: OpenAI-compatible + offline mock. No network."""
+"""Provider abstraction + factory + offline mock tests. No network."""
 
 from __future__ import annotations
 
-from types import SimpleNamespace
-from unittest.mock import MagicMock
-
-import openai
 import pytest
 
-from config import Config
-from llm_client import (
-    LLMClient,
-    LLMError,
-    MockProvider,
-    OpenAICompatibleProvider,
-    ProviderError,
-    build_provider,
-)
-
-# --- OpenAI-compatible provider (mocked SDK; no network) -------------------
-
-def _sdk_returning(content: str | None) -> MagicMock:
-    sdk = MagicMock(spec=openai.OpenAI)
-    sdk.chat.completions.create.return_value = SimpleNamespace(
-        choices=[SimpleNamespace(message=SimpleNamespace(content=content))])
-    return sdk
-
-
-def test_openai_provider_returns_content_and_request_shape() -> None:
-    sdk = _sdk_returning('{"intents": []}')
-    provider = OpenAICompatibleProvider(api_key="k", base_url="http://x/v1", model="m",
-                                        temperature=0.0, json_mode=True, client=sdk)
-    assert provider.name == "openai"
-    messages = [{"role": "system", "content": "json"}, {"role": "user", "content": "متن فارسی"}]
-    assert provider.complete(messages) == '{"intents": []}'
-    kwargs = sdk.chat.completions.create.call_args.kwargs
-    assert kwargs["model"] == "m" and kwargs["messages"] == messages and kwargs["temperature"] == 0.0
-    assert kwargs["response_format"] == {"type": "json_object"}
-
-
-def test_json_mode_can_be_disabled() -> None:
-    sdk = _sdk_returning("{}")
-    OpenAICompatibleProvider(api_key="k", base_url="http://x", model="m", json_mode=False, client=sdk).complete(
-        [{"role": "user", "content": "hi"}])
-    assert "response_format" not in sdk.chat.completions.create.call_args.kwargs
-
-
-def test_missing_api_key_rejected() -> None:
-    with pytest.raises(ProviderError):
-        OpenAICompatibleProvider(api_key="", base_url="http://x", model="m")
-    with pytest.raises(ProviderError):
-        OpenAICompatibleProvider(api_key="   ", base_url="http://x", model="m")
-
-
-def test_openai_error_wrapped() -> None:
-    sdk = MagicMock(spec=openai.OpenAI)
-    sdk.chat.completions.create.side_effect = openai.OpenAIError("api down")
-    with pytest.raises(ProviderError, match="LLM request failed"):
-        OpenAICompatibleProvider(api_key="k", base_url="http://x", model="m", client=sdk).complete(
-            [{"role": "user", "content": "hi"}])
-
-
-def test_authentication_error_wrapped() -> None:
-    sdk = MagicMock(spec=openai.OpenAI)
-    sdk.chat.completions.create.side_effect = openai.AuthenticationError("bad", response=MagicMock(), body=None)
-    with pytest.raises(ProviderError):
-        OpenAICompatibleProvider(api_key="k", base_url="http://x", model="m", client=sdk).complete(
-            [{"role": "user", "content": "hi"}])
-
-
-def test_transport_error_wrapped() -> None:
-    sdk = MagicMock(spec=openai.OpenAI)
-    sdk.chat.completions.create.side_effect = ConnectionError("refused")
-    with pytest.raises(ProviderError):
-        OpenAICompatibleProvider(api_key="k", base_url="http://x", model="m", client=sdk).complete(
-            [{"role": "user", "content": "hi"}])
-
-
-@pytest.mark.parametrize("content", [None, "", "   "])
-def test_empty_content_raises(content: str | None) -> None:
-    provider = OpenAICompatibleProvider(api_key="k", base_url="http://x", model="m", client=_sdk_returning(content))
-    with pytest.raises(ProviderError, match="empty"):
-        provider.complete([{"role": "user", "content": "hi"}])
-
-
-# --- backward-compatible aliases ------------------------------------------
-
-def test_llmclient_alias() -> None:
-    assert LLMClient is OpenAICompatibleProvider
-    assert LLMError is ProviderError
-
+from llm_structured_engine.config import Config
+from llm_structured_engine.kilo_provider import KiloProvider
+from llm_structured_engine.llm_client import MockProvider, build_provider
+from llm_structured_engine.provider import Provider, ProviderError
+from llm_structured_engine.tasks import generate_chat, summarize_text, translate_text
 
 # --- offline mock provider -------------------------------------------------
 
@@ -97,7 +16,8 @@ def test_mock_default_safe_deterministic() -> None:
     m = MockProvider()
     assert m.name == "mock"
     msgs = [{"role": "user", "content": "x"}]
-    first = m.complete(msgs); second = m.complete(msgs)
+    first = m.complete(msgs)
+    second = m.complete(msgs)
     assert first == second and "intents" in first and "language" in first
     assert len(m.calls) == 2
 
@@ -128,18 +48,28 @@ def test_mock_does_not_require_network_or_key() -> None:
     assert isinstance(MockProvider().complete([]), str)
 
 
+def test_mock_is_a_provider() -> None:
+    assert isinstance(MockProvider(), Provider)
+
+
 # --- provider factory ------------------------------------------------------
 
 def test_build_provider_mock() -> None:
     p = build_provider(Config(provider="mock"), mock_response="X")
     assert isinstance(p, MockProvider) and p.name == "mock"
+    assert p.complete([]) == "X"
 
 
-def test_build_provider_openai_requires_key_but_no_network() -> None:
-    with pytest.raises(ProviderError):
-        build_provider(Config(provider="openai", api_key="", base_url="http://x", model="m"))
-    p = build_provider(Config(provider="openai", api_key="k", base_url="http://x", model="m"))
-    assert isinstance(p, OpenAICompatibleProvider) and p.name == "openai"  # no call made
+def test_build_provider_kilo_requires_key_and_model_but_no_network() -> None:
+    with pytest.raises(ProviderError, match="KILO_API_KEY"):
+        build_provider(Config(provider="kilo", kilo_api_key="", kilo_model="m"))
+    with pytest.raises(ProviderError, match="KILO_MODEL"):
+        build_provider(Config(provider="kilo", kilo_api_key="k", kilo_model=""))
+    p = build_provider(Config(provider="kilo", kilo_api_key="k", kilo_model="m"))
+    try:
+        assert isinstance(p, KiloProvider) and p.name == "kilo" and p.model == "m"
+    finally:
+        p.close()  # type: ignore[attr-defined]
 
 
 def test_build_provider_unknown() -> None:
@@ -147,11 +77,51 @@ def test_build_provider_unknown() -> None:
         build_provider(Config(provider="nope"))  # type: ignore[arg-type]
 
 
-def test_no_secret_leak_in_repr_or_errors() -> None:
-    key = "super-secret-key-value"
-    p = OpenAICompatibleProvider(api_key=key, base_url="http://127.0.0.1:1/v1", model="m")  # no network on construct
-    assert key not in repr(p)
-    try:
-        OpenAICompatibleProvider(api_key="", base_url="http://x", model="m")
-    except ProviderError as exc:
-        assert key not in str(exc)
+def test_kilo_without_httpx_extra_gives_actionable_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Simulate a base install (no `[kilo]` extra) without touching the real env.
+    import sys
+
+    monkeypatch.delitem(sys.modules, "llm_structured_engine.kilo_provider", raising=False)
+    monkeypatch.setitem(sys.modules, "httpx", None)
+    with pytest.raises(ProviderError, match="extra kilo"):
+        build_provider(Config(provider="kilo", kilo_api_key="k", kilo_model="m"))
+
+
+def test_build_provider_openai_is_gone() -> None:
+    with pytest.raises(ProviderError):
+        build_provider(Config(provider="openai"))  # type: ignore[arg-type]
+
+
+# --- text tasks use the provider contract ---------------------------------
+
+def test_tasks_with_mock_provider() -> None:
+    provider = MockProvider(responses=["hello", "summary", "bonjour"])
+    assert generate_chat([{"role": "user", "content": "hi"}], provider).text == "hello"
+    assert summarize_text("long text", provider).text == "summary"
+    assert translate_text("hello", "fr", provider).text == "bonjour"
+
+
+def test_tasks_capture_usage_when_provider_exposes_it() -> None:
+    class UsageProvider(MockProvider):
+        def complete(self, messages, *, json_mode=None):  # type: ignore[override]
+            self.last_usage = {"prompt_tokens": 3, "completion_tokens": 2, "total_tokens": 5}
+            return "answer"
+
+    result = generate_chat([{"role": "user", "content": "hi"}], UsageProvider())
+    assert result.text == "answer"
+    assert result.usage == {"prompt_tokens": 3, "completion_tokens": 2, "total_tokens": 5}
+
+
+def test_tasks_disable_json_mode_for_plain_text() -> None:
+    class JsonAwareProvider(MockProvider):
+        def __init__(self) -> None:
+            super().__init__(responses=["plain"])
+            self.json_modes: list[bool | None] = []
+
+        def complete(self, messages, *, json_mode=None):  # type: ignore[override]
+            self.json_modes.append(json_mode)
+            return super().complete(messages)
+
+    provider = JsonAwareProvider()
+    generate_chat([{"role": "user", "content": "hi"}], provider)
+    assert provider.json_modes == [False]

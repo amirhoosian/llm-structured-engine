@@ -1,0 +1,25 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Set up Python
+        run: uv python install 3.12
+      - name: Install locked dependencies
+        run: uv sync --locked --extra kilo --extra dev
+      - name: Verify lockfile
+        run: uv lock --check
+      - name: Lint with ruff
+        run: uv run ruff check src tests evals
+      - name: Run tests
+        run: uv run pytest -q
+      - name: CLI smoke test
+        run: uv run llm-structured-engine --help

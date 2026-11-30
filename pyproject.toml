@@ -4,31 +4,38 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "llm-structured-engine"
-version = "0.1.0"
-description = "Natural-language intent-extraction engine: Persian/English -> structured, validated multi-intent JSON (offline mock + OpenAI-compatible provider)."
+version = "0.2.0"
+description = "Structured intent extraction, chat, summarization, and translation for English/Persian (offline mock + real Kilo Gateway provider)."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 authors = [{ name = "Applied AI Engineering" }]
-keywords = ["llm", "structured-output", "json", "pydantic", "openai-compatible", "persian"]
+keywords = ["llm", "structured-output", "json", "pydantic", "httpx", "persian"]
 dependencies = [
     "pydantic>=2.7",
-    "openai>=1.30",
     "python-dotenv>=1.0",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+# Real network provider. The core engine and the offline mock work without it.
+kilo = ["httpx>=0.27"]
+# httpx is also a test dependency: HTTP behaviour is verified with httpx.MockTransport.
+dev = ["pytest>=8", "ruff>=0.6.0", "httpx>=0.27"]
 
 [project.scripts]
-llm-structured-engine = "app:main"
+llm-structured-engine = "llm_structured_engine.app:main"
 
-# Flat src layout: modules live directly in src/ (src/app.py, src/config.py, ...)
-[tool.setuptools]
-package-dir = { "" = "src" }
-py-modules = ["app", "config", "llm_client", "schemas", "prompts", "parser", "provider", "openai_provider", "mock_provider", "engine", "datetime_utils", "language"]
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+llm_structured_engine = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
 addopts = "-ra"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120

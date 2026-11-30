@@ -16,8 +16,8 @@ import re
 from datetime import date, datetime, timedelta, tzinfo
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from language import normalize_digits, normalize_unicode
-from schemas import DateTimeInfo, DateTimePrecision
+from .language import normalize_digits, normalize_unicode
+from .schemas import DateTimeInfo, DateTimePrecision
 
 __all__ = ["is_valid_timezone", "parse_reference_datetime", "resolve_datetime", "resolve_timezone"]
 
@@ -162,7 +162,9 @@ def _extract_day(norm: str, reference: datetime | None) -> tuple[date | None, bo
         except ValueError:
             return None, True, "invalid explicit date"
 
-    for name, wd in _WEEKDAYS.items():
+    # Longest names first so e.g. "یکشنبه" (Sunday) is not matched as "شنبه"
+    # (Saturday), and "سه شنبه" is not matched as "شنبه".
+    for name, wd in sorted(_WEEKDAYS.items(), key=lambda item: len(item[0]), reverse=True):
         if name in norm:
             if reference is None:
                 return None, True, "weekday needs reference datetime to know which day"

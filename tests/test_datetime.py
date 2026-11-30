@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime_utils import is_valid_timezone, resolve_datetime
+from llm_structured_engine.datetime_utils import is_valid_timezone, resolve_datetime
 
 REF_UTC = "2026-11-29T10:00:00+00:00"            # a Sunday
 REF_TEHRAN = "2026-11-29T10:00:00+03:30"         # Asia/Tehran offset
@@ -41,6 +41,15 @@ def test_weekday_resolution_with_reference() -> None:
     assert d.is_resolved and d.resolved_iso8601 == "2026-12-04T20:00:00+00:00"
     fa = resolve_datetime("جمعه ساعت ۸ شب", REF_UTC, "UTC")
     assert fa.is_resolved and fa.resolved_iso8601 == "2026-12-04T20:00:00+00:00"
+
+
+def test_persian_weekday_names_are_not_confused() -> None:
+    # Reference is Sunday 2026-11-29.
+    # "شنبه" (Saturday) must not be extracted from "یکشنبه" (Sunday), etc.
+    assert resolve_datetime("یکشنبه ساعت ۸ شب", REF_UTC, "UTC").resolved_iso8601 == "2026-11-29T20:00:00+00:00"
+    assert resolve_datetime("شنبه ساعت ۸ شب", REF_UTC, "UTC").resolved_iso8601 == "2026-12-05T20:00:00+00:00"
+    assert resolve_datetime("سه شنبه ساعت ۸ شب", REF_UTC, "UTC").resolved_iso8601 == "2026-12-01T20:00:00+00:00"
+    assert resolve_datetime("دوشنبه ساعت ۸ شب", REF_UTC, "UTC").resolved_iso8601 == "2026-11-30T20:00:00+00:00"
 
 
 def test_morning_evening_night() -> None:

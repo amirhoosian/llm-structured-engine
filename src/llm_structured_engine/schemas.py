@@ -1,7 +1,7 @@
 """Pydantic v2 domain schemas for the intent-extraction engine.
 
-NOT a generic summarizer/keyword extractor. Provider (real OpenAI-compatible
-LLM or offline mock) returns raw JSON; `parser.py` validates; `engine.py`
+NOT a generic summarizer/keyword extractor. Provider (real Kilo LLM or offline
+mock) returns raw JSON; `parser.py` validates; `engine.py`
 finalizes deterministic fields. One message may contain MULTIPLE intents.
 `StructuredOutput` aliases `IntentExtractionResult`; `StructuredOutputError`
 aliases `parser.ParseError`.
@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 from datetime import datetime
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import (
     BaseModel,
@@ -22,37 +23,36 @@ from pydantic import (
     model_validator,
 )
 
-__all__ = ["KNOWN_INTENTS", "SCHEMA_VERSION", "DateTimeInfo", "DateTimePrecision", "Entity", "EntityType", "Intent", "IntentExtractionResult", "Language", "ProcessingStatus", "ProviderExtraction", "StructuredOutput", "StructuredOutputError", "normalize_intent_id"]
+# ---------------------------------------------------------------------------
+# Helper function
+# ---------------------------------------------------------------------------
 
-SCHEMA_VERSION = "1.0"
+def normalize_intent_id(value: object) -> str:
+    """Normalize an intent id to lower snake_case; empty → 'unknown'."""
+    if not isinstance(value, str):
+        return "unknown"
+    s = value.strip().lower().replace("-", "_").replace(" ", "_")
+    s = re.sub(r"[^a-z0-9]+", "_", s).strip("_")
+    return s or "unknown"
 
-
-class StructuredOutputError(ValueError):
-    """Kept for backward compatibility; new code should use `parser.ParseError`."""
-
+# ---------------------------------------------------------------------------
+# Enumerations
+# ---------------------------------------------------------------------------
 
 class Language(StrEnum):
-    """Detected source language."""
-
     ENGLISH = "en"
     PERSIAN = "fa"
     OTHER = "other"
     UNKNOWN = "unknown"
 
-
 class ProcessingStatus(StrEnum):
-    """Overall processing status of a result."""
-
     OK = "ok"
     NEEDS_CLARIFICATION = "needs_clarification"
     PARTIAL = "partial"
     NO_INTENT = "no_intent"
     FAILED = "failed"
 
-
 class EntityType(StrEnum):
-    """Coarse, extensible entity category."""
-
     PERSON = "person"
     ORGANIZATION = "organization"
     LOCATION = "location"
@@ -63,7 +63,6 @@ class EntityType(StrEnum):
     MONEY = "money"
     OTHER = "other"
 
-
 class DateTimePrecision(StrEnum):
     UNKNOWN = "unknown"
     DATE = "date"
@@ -72,38 +71,31 @@ class DateTimePrecision(StrEnum):
     MINUTE = "minute"
     SECOND = "second"
 
+# ---------------------------------------------------------------------------
+# Core data models
+# ---------------------------------------------------------------------------
 
-# Known normalized intent identifiers. `intent` is a normalized string, NOT a
-# closed enum, so new intents are allowed; these are documented/conventional.
+SCHEMA_VERSION = "1.0"
+
 KNOWN_INTENTS = [
     "create_reminder",
+    "create_task",
     "tell_joke",
     "general_conversation",
     "answer_question",
     "unknown",
 ]
 
-_INTENT_ID_RE = re.compile(r"[^a-z0-9]+")
-
-
-def normalize_intent_id(value: object) -> str:
-    """Normalize an intent id to lower snake_case; empty -> 'unknown'."""
-    if not isinstance(value, str):
-        return "unknown"
-    s = value.strip().lower().replace("-", "_").replace(" ", "_")
-    s = _INTENT_ID_RE.sub("_", s).strip("_")
-    return s or "unknown"
-
+class StructuredOutputError(ValueError):
+    """Kept for backward compatibility; new code should use `parser.ParseError`."""
 
 class Entity(BaseModel):
-    """A structured entity mentioned in the text (type, value, metadata)."""
-
     model_config = ConfigDict(extra="ignore", str_strip_whitespace=True)
 
     type: EntityType = EntityType.OTHER
-    name: str | None = None  # display / original mention, e.g. "Ali" / "علی"
-    value: JsonValue | None = None  # normalized value (ISO date, canonical name, number...)
-    raw_text: str | None = None  # exact substring as written
+    name: str | None = None
+    value: JsonValue | None = None
+    raw_text: str | None = None
     metadata: dict[str, JsonValue] = Field(default_factory=dict)
 
     @model_validator(mode="after")
@@ -112,20 +104,17 @@ class Entity(BaseModel):
             raise ValueError("Entity needs at least one of `name`, `value`, or `raw_text`.")
         return self
 
-
 class DateTimeInfo(BaseModel):
-    """Normalized date/time + provenance + ambiguity. Never invents values."""
-
     model_config = ConfigDict(extra="ignore", str_strip_whitespace=True)
 
-    original_expression: str | None = None  # raw phrase as written (Persian/English)
-    resolved_iso8601: str | None = None  # tz-aware ISO-8601, or null if unresolved
+    original_expression: str | None = None
+    resolved_iso8601: str | None = None
     is_resolved: bool = False
-    timezone: str | None = None  # IANA tz name used, or null if unknown
-    reference_datetime: str | None = None  # explicit reference used, or null
+    timezone: str | None = None
+    reference_datetime: str | None = None
     ambiguous: bool = False
     ambiguity_reason: str | None = None
-    missing: list[str] = Field(default_factory=list)  # e.g. ["time","timezone","am_pm"]
+    missing: list[str] = Field(default_factory=list)
     precision: DateTimePrecision = DateTimePrecision.UNKNOWN
 
     @field_validator("resolved_iso8601")
@@ -149,20 +138,17 @@ class DateTimeInfo(BaseModel):
             raise ValueError("resolved_iso8601 set but is_resolved=false.")
         return self
 
-
 class Intent(BaseModel):
-    """One extracted user intention. Multiple may coexist in one message."""
-
     model_config = ConfigDict(extra="ignore", str_strip_whitespace=True)
 
-    intent: str = "unknown"  # normalized intent identifier, e.g. create_reminder
-    task: str = ""  # concise description of the requested action
+    intent: str = "unknown"
+    task: str = ""
     entities: list[Entity] = Field(default_factory=list)
-    datetime: DateTimeInfo | None = None  # normalized date/time when applicable
-    parameters: dict[str, JsonValue] = Field(default_factory=dict)  # extra structured args
-    confidence: float = Field(default=0.0, ge=0.0, le=1.0)  # 0..1
+    datetime: DateTimeInfo | None = None
+    parameters: dict[str, JsonValue] = Field(default_factory=dict)
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0)
     requires_clarification: bool = False
-    clarification_question: str | None = None  # concise question when required
+    clarification_question: str | None = None
     missing_fields: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
 
@@ -176,32 +162,59 @@ class Intent(BaseModel):
     def _blank_question_to_none(cls, v: object) -> object:
         return None if isinstance(v, str) and not v.strip() else v
 
-
 class ProviderExtraction(BaseModel):
-    """Subset of the schema the provider must emit; engine fills the rest."""
-
     model_config = ConfigDict(extra="ignore")
 
     language: Language | None = None
     intents: list[Intent] = Field(default_factory=list)
 
-
 class IntentExtractionResult(BaseModel):
-    """Overall result returned by the engine."""
-
     model_config = ConfigDict(extra="ignore")
 
-    original_input: str  # exact user input, unmodified
+    original_input: str
     language: Language = Language.UNKNOWN
-    intents: list[Intent] = Field(default_factory=list)  # multiple preserved independently
+    intents: list[Intent] = Field(default_factory=list)
     status: ProcessingStatus = ProcessingStatus.OK
-    warnings: list[str] = Field(default_factory=list)  # unresolved info / issues
-    reference_datetime: str | None = None  # explicit reference used for relative dates
-    timezone: str | None = None  # explicit tz used; null if unknown
-    provider: str = "unknown"  # which provider produced this (e.g. "mock", "openai", "kilo")
-    model: str | None = None  # model identifier used by the provider, when known
+    warnings: list[str] = Field(default_factory=list)
+    reference_datetime: str | None = None
+    timezone: str | None = None
+    provider: str = "unknown"
+    model: str | None = None
     schema_version: str = SCHEMA_VERSION
 
-
-# Backward-compatible alias for the previous name.
+# Alias for backward compatibility
 StructuredOutput = IntentExtractionResult
+
+class ChatTurn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    role: Literal["system", "user", "assistant"]
+    content: str
+
+class TextGenerationResult(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    text: str
+    provider: str = "unknown"
+    model: str | None = None
+    usage: dict[str, int] | None = None
+
+# Exported symbols – sorted alphabetically
+__all__ = [
+    "KNOWN_INTENTS",
+    "SCHEMA_VERSION",
+    "ChatTurn",
+    "DateTimeInfo",
+    "DateTimePrecision",
+    "Entity",
+    "EntityType",
+    "Intent",
+    "IntentExtractionResult",
+    "Language",
+    "ProcessingStatus",
+    "ProviderExtraction",
+    "StructuredOutput",
+    "StructuredOutputError",
+    "TextGenerationResult",
+    "normalize_intent_id",
+]

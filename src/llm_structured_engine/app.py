@@ -2,8 +2,8 @@
 
 Reads natural language (English/Persian), extracts structured intents via a
 provider, prints validated JSON to stdout. Errors -> stderr + non-zero exit.
-Default provider is `mock` (offline, no API key); `--provider openai` needs
-OPENAI_API_KEY in `.env`. Reference datetime + timezone can be supplied.
+Default provider is `mock` (offline, no API key); `--provider kilo` needs
+KILO_API_KEY and KILO_MODEL in `.env`. Reference datetime + timezone can be supplied.
 """
 
 from __future__ import annotations
@@ -14,12 +14,12 @@ import os
 import sys
 from pathlib import Path
 
-from config import Config, ConfigError
-from engine import EngineError, extract_intents, extract_structured
-from llm_client import build_provider
-from parser import ParseError
-from provider import Provider, ProviderError
-from schemas import IntentExtractionResult
+from .config import Config, ConfigError
+from .engine import EngineError, extract_intents, extract_structured
+from .llm_client import build_provider
+from .parser import ParseError
+from .provider import Provider, ProviderError
+from .schemas import IntentExtractionResult
 
 __all__ = ["extract_intents", "extract_structured", "main"]
 
@@ -33,7 +33,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("text", nargs="?", help="Message to analyze. Use '-' to read from stdin.")
     p.add_argument("--file", type=Path, help="Read input text from a UTF-8 file.")
-    p.add_argument("--provider", choices=["mock", "openai", "kilo"], help="Provider (env LLM_PROVIDER; default mock).")
+    p.add_argument("--provider", choices=["mock", "kilo"], help="Provider (env LLM_PROVIDER; default mock).")
     p.add_argument("--mock-response", help="Controlled raw provider response for the mock provider.")
     p.add_argument("--mock-response-file", type=Path, help="Read controlled mock response from a UTF-8 file.")
     p.add_argument("--reference-datetime", help="Explicit reference ISO-8601 datetime for relative dates (env REFERENCE_DATETIME).")
@@ -88,24 +88,27 @@ def main(argv: list[str] | None = None) -> int:
     timezone = args.timezone or os.environ.get("TIMEZONE")
 
     try:
-        result: IntentExtractionResult = extract_intents(
-            text, provider, reference_datetime=reference_datetime, timezone=timezone
-        )
-    except ParseError as exc:
-        print(f"{PROG}: invalid LLM output: {exc}", file=sys.stderr)
-        return 1
-    except ProviderError as exc:
-        print(f"{PROG}: provider error: {exc}", file=sys.stderr)
-        return 1
-    except EngineError as exc:
-        print(f"{PROG}: error: {exc}", file=sys.stderr)
-        return 1
-    except ValueError as exc:
-        print(f"{PROG}: error: {exc}", file=sys.stderr)
-        return 1
+        try:
+            result: IntentExtractionResult = extract_intents(
+                text, provider, reference_datetime=reference_datetime, timezone=timezone
+            )
+        except ParseError as exc:
+            print(f"{PROG}: invalid LLM output: {exc}", file=sys.stderr)
+            return 1
+        except ProviderError as exc:
+            print(f"{PROG}: provider error: {exc}", file=sys.stderr)
+            return 1
+        except EngineError as exc:
+            print(f"{PROG}: error: {exc}", file=sys.stderr)
+            return 1
+        except ValueError as exc:
+            print(f"{PROG}: error: {exc}", file=sys.stderr)
+            return 1
 
-    print(json.dumps(result.model_dump(mode="json"), ensure_ascii=False,
-                     indent=None if args.compact else args.indent))
+        print(json.dumps(result.model_dump(mode="json"), ensure_ascii=False,
+                         indent=None if args.compact else args.indent))
+    finally:
+        provider.close()
     return 0
 
 

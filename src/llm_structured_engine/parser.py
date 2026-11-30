@@ -21,7 +21,7 @@ import re
 
 from pydantic import ValidationError
 
-from schemas import IntentExtractionResult, ProviderExtraction, StructuredOutputError
+from .schemas import IntentExtractionResult, ProviderExtraction, StructuredOutputError
 
 __all__ = [
     "ParseError",

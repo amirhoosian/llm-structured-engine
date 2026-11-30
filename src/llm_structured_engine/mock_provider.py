@@ -13,8 +13,9 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from typing import Self
 
-from provider import ChatMessage
+from .provider import ChatMessage
 
 __all__ = ["MockProvider"]
 
@@ -42,8 +43,9 @@ class MockProvider:
         self._responder = responder
         self._default = default_response
         self.calls: list[list[ChatMessage]] = []
+        self.last_usage: dict[str, int] | None = None
 
-    def complete(self, messages: list[ChatMessage]) -> str:
+    def complete(self, messages: list[ChatMessage], *, json_mode: bool | None = None) -> str:
         self.calls.append([dict(m) for m in messages])  # type: ignore[misc]
         if self._responder is not None:
             return self._responder(messages)
@@ -52,3 +54,12 @@ class MockProvider:
         if self._default is not None:
             return self._default
         return _SAFE_DEFAULT
+
+    def close(self) -> None:
+        """No-op for the stateless offline mock provider."""
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, exc_type, exc, tb) -> None:
+        self.close()

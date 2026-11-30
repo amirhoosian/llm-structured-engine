@@ -5,7 +5,7 @@ Pipeline:
   detect language -> build prompt -> provider.complete ->
   parse + Pydantic-validate -> deterministic finalize (datetime resolution,
   no-invention safeguards, clarification, multiple intents) -> result.
-Provider is injected (mock|openai); engine never pretends mock == real LLM.
+Provider is injected (mock|kilo); engine never pretends mock == real LLM.
 """
 
 from __future__ import annotations
@@ -13,12 +13,12 @@ from __future__ import annotations
 import unicodedata
 from datetime import datetime
 
-from datetime_utils import parse_reference_datetime, resolve_datetime, resolve_timezone
-from language import detect_language
-from parser import parse_provider_extraction
-from prompts import build_messages
-from provider import Provider, ProviderError
-from schemas import (
+from .datetime_utils import parse_reference_datetime, resolve_datetime, resolve_timezone
+from .language import detect_language
+from .parser import parse_provider_extraction
+from .prompts import build_messages
+from .provider import Provider, ProviderError
+from .schemas import (
     DateTimeInfo,
     Intent,
     IntentExtractionResult,

@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from schemas import (
+from llm_structured_engine.schemas import (
     DateTimeInfo,
     Entity,
     EntityType,

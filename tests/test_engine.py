@@ -6,11 +6,11 @@ import json
 
 import pytest
 
-from engine import EngineError, extract_intents
-from mock_provider import MockProvider
-from parser import ParseError
-from provider import ProviderError
-from schemas import Language, ProcessingStatus
+from llm_structured_engine.engine import EngineError, extract_intents
+from llm_structured_engine.mock_provider import MockProvider
+from llm_structured_engine.parser import ParseError
+from llm_structured_engine.provider import ProviderError
+from llm_structured_engine.schemas import Language, ProcessingStatus
 
 REF = "2026-11-29T10:00:00+03:30"
 TZ = "Asia/Tehran"

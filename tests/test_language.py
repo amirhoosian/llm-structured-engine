@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from language import detect_language, normalize_digits, normalize_unicode
-from schemas import Language
+from llm_structured_engine.language import detect_language, normalize_digits, normalize_unicode
+from llm_structured_engine.schemas import Language
 
 
 def test_english() -> None:

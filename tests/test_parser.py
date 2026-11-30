@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from parser import (
+from llm_structured_engine.parser import (
     ParseError,
     parse_intent_extraction_result,
     parse_json_object,
@@ -112,5 +112,5 @@ def test_parse_intent_extraction_result_rejects_bad() -> None:
 
 
 def test_parse_structured_output_alias() -> None:
-    from parser import parse_structured_output
+    from llm_structured_engine.parser import parse_structured_output
     assert parse_structured_output(RESULT_OBJECT).original_input == "x"
