@@ -1,0 +1,1024 @@
+{
+  "report_name": "kilo_real_10_2026-11-30",
+  "real_llm_evaluation": true,
+  "not_offline_mock": true,
+  "provider": "kilo",
+  "model": "kilo-auto/free",
+  "authorized_requests": 10,
+  "reference_datetime": "2026-11-30T10:00:00+00:00",
+  "timezone": "UTC",
+  "small_pilot_note": "Small 10-case pilot; not statistically conclusive.",
+  "small_pilot": true,
+  "historical_reports_not_modified": true,
+  "intent_mapping": {
+    "P1/E1": "create_reminder",
+    "P2/E2": "create_task or closest non-reminder actionable task/purchase id; no existing purchase id in KNOWN_INTENTS; intent strings are lower_snake_case/open-set; score task content + no invented entities",
+    "P3/E3": "two create_reminder",
+    "P4/E4": "one corrected create_reminder; final person Maryam (مریم in Persian input); no Sara/سارا; no duplicate conflicting reminders",
+    "P5/E5": "no_intent + empty intents; ProcessingStatus.no_intent",
+    "known_intents": [
+      "create_reminder",
+      "tell_joke",
+      "general_conversation",
+      "answer_question",
+      "unknown"
+    ]
+  },
+  "scoring_rules": {
+    "schema": "existing Pydantic IntentExtractionResult; revalidate model_dump; no schema changes",
+    "provider": "real kilo only; no mock; no retry",
+    "reference_datetime": "2026-11-30T10:00:00+00:00",
+    "timezone": "UTC",
+    "failure_categories": [
+      "provider_api_failure",
+      "invalid_json_schema",
+      "wrong_intent",
+      "wrong_missing_entity",
+      "wrong_missing_datetime",
+      "multi_intent_loss",
+      "negation_correction_failure",
+      "fabricated_content",
+      "engine_error"
+    ],
+    "correct_no_intent": "reported separately; not a failure",
+    "no_silent_rule_changes": true
+  },
+  "preflight": {
+    "effective_provider": "kilo",
+    "provider_is_kilo": true,
+    "key_present": true,
+    "model_present": true,
+    "model": "kilo-auto/free",
+    "base_url_valid": true,
+    "base_url_safe_value": "https://ai-gateway.kilo.ai/api/v1",
+    "no_secrets_printed": true
+  },
+  "request_accounting": {
+    "attempted_requests": 10,
+    "successful_http_responses": 9,
+    "failed_http_responses": 0,
+    "transport_errors": 1,
+    "http_responses_received": 9,
+    "provider_complete_calls": 10,
+    "provider_complete_successes": 9,
+    "provider_api_failures": 1,
+    "cases_completed": 10,
+    "one_request_per_case": true,
+    "no_automatic_retry": true,
+    "total_cap": 10
+  },
+  "summary": {
+    "overall_score": 3,
+    "overall_total": 10,
+    "overall_rate": 0.3,
+    "persian_score": 1,
+    "persian_total": 5,
+    "english_score": 2,
+    "english_total": 5,
+    "request_count_attempted": 10,
+    "successful_http_responses": 9,
+    "failed_http_responses": 0,
+    "transport_errors": 1,
+    "http_responses_received": 9,
+    "successful_api_responses_provider_complete": 9,
+    "failed_api_responses_provider_errors": 1,
+    "invalid_json_schema_cases": 1,
+    "engine_error_cases": 0,
+    "cases_completed": 10,
+    "all_pydantic_valid": false,
+    "schema_valid_count": 8,
+    "average_latency_ms": 20565.536,
+    "average_provider_latency_ms": 20549.909,
+    "average_transport_latency_ms": 20540.475,
+    "total_token_usage": {
+      "prompt_tokens": 18750,
+      "completion_tokens": 17472,
+      "total_tokens": 36222
+    },
+    "usage_available_cases": 9,
+    "model": "kilo-auto/free",
+    "provider": "kilo",
+    "exactly_10_cases": true,
+    "exactly_one_request_per_case": true,
+    "no_automatic_retry": true
+  },
+  "failure_categories": {
+    "wrong_intent": 4,
+    "provider_api_failure": 1,
+    "fabricated_content": 1,
+    "negation_correction_failure": 1,
+    "invalid_json_schema": 1,
+    "wrong_missing_datetime": 1
+  },
+  "per_case": [
+    {
+      "id": "P1",
+      "language": "fa",
+      "input": "فردا ساعت ۹ صبح به سارا زنگ بزن",
+      "expected": "create_reminder; call Sara; person Sara; tomorrow 2026-12-01 09:00 UTC",
+      "schema_valid": true,
+      "passed": true,
+      "failures": [],
+      "failure_categories": [],
+      "outcome": "passed",
+      "checks": {
+        "schema_valid": true,
+        "provider_api_ok": true,
+        "json_schema_ok": true,
+        "original_input_preserved": true,
+        "no_fabricated_task_person_datetime": true,
+        "intent_create_reminder": true,
+        "person_sara": true,
+        "datetime_tomorrow_9": true,
+        "no_invented_person": true
+      },
+      "actual": {
+        "original_input": "فردا ساعت ۹ صبح به سارا زنگ بزن",
+        "language": "fa",
+        "intents": [
+          {
+            "intent": "create_reminder",
+            "task": "زنگ زدن به سارا فردا ساعت ۹ صبح",
+            "entities": [
+              {
+                "type": "person",
+                "name": "سارا",
+                "value": null,
+                "raw_text": "سارا",
+                "metadata": {}
+              },
+              {
+                "type": "datetime",
+                "name": "فردا ساعت ۹ صبح",
+                "value": "2026-12-01T09:00:00+00:00",
+                "raw_text": "فردا ساعت ۹ صبح",
+                "metadata": {}
+              }
+            ],
+            "datetime": {
+              "original_expression": "فردا ساعت ۹ صبح",
+              "resolved_iso8601": "2026-12-01T09:00:00+00:00",
+              "is_resolved": true,
+              "timezone": "UTC",
+              "reference_datetime": "2026-11-30T10:00:00+00:00",
+              "ambiguous": false,
+              "ambiguity_reason": null,
+              "missing": [],
+              "precision": "minute"
+            },
+            "parameters": {
+              "action": "call",
+              "recipient": "سارا"
+            },
+            "confidence": 0.95,
+            "requires_clarification": false,
+            "clarification_question": null,
+            "missing_fields": [],
+            "warnings": []
+          }
+        ],
+        "status": "ok",
+        "warnings": [],
+        "reference_datetime": "2026-11-30T10:00:00+00:00",
+        "timezone": "UTC",
+        "provider": "kilo",
+        "model": "kilo-auto/free",
+        "schema_version": "1.0"
+      },
+      "raw_model_output_redacted": "{\"language\": \"fa\", \"intents\": [{\"intent\": \"create_reminder\", \"task\": \"زنگ زدن به سارا فردا ساعت ۹ صبح\", \"entities\": [{\"type\": \"person\", \"name\": \"سارا\", \"value\": null, \"raw_text\": \"سارا\", \"metadata\": {}}, {\"type\": \"datetime\", \"name\": \"فردا ساعت ۹ صبح\", \"value\": \"2026-12-01T09:00:00+00:00\", \"raw_text\": \"فردا ساعت ۹ صبح\", \"metadata\": {}}], \"datetime\": {\"original_expression\": \"فردا ساعت ۹ صبح\", \"resolved_iso8601\": \"2026-12-01T09:00:00+00:00\", \"is_resolved\": true, \"timezone\": \"UTC\", \"reference_datetime\": \"2026-11-30T10:00:00+00:00\", \"ambiguous\": false, \"ambiguity_reason\": null, \"missing\": [], \"precision\": \"hour\"}, \"parameters\": {\"action\": \"call\", \"recipient\": \"سارا\"}, \"confidence\": 0.95, \"requires_clarification\": false, \"clarification_question\": null, \"missing_fields\": [], \"warnings\": []}]}",
+      "provider_failure": false,
+      "invalid_output": false,
+      "engine_error": false,
+      "error_category": null,
+      "requests_attempted_for_case": 1,
+      "provider_complete_calls_for_case": 1,
+      "request_count_delta": 1,
+      "no_retry": true,
+      "latency_ms": 17964.349,
+      "provider_latency_ms": 17955.029,
+      "transport_latency_ms": 17929.063,
+      "usage": {
+        "prompt_tokens": 2083,
+        "completion_tokens": 2066,
+        "total_tokens": 4149
+      },
+      "provider": "kilo",
+      "model": "kilo-auto/free"
+    },
+    {
+      "id": "P2",
+      "language": "fa",
+      "input": "امروز باید از فروشگاه شیر و نان بخرم",
+      "expected": "create_task or closest non-reminder task/purchase intent; task buys milk and bread; no invented person/datetime",
+      "schema_valid": true,
+      "passed": false,
+      "failures": [
+        "wrong_intent"
+      ],
+      "failure_categories": [
+        "wrong_intent"
+      ],
+      "outcome": "failed",
+      "checks": {
+        "schema_valid": true,
+        "provider_api_ok": true,
+        "json_schema_ok": true,
+        "original_input_preserved": true,
+        "no_fabricated_task_person_datetime": true,
+        "closest_task_intent": false,
+        "task_milk_bread": true,
+        "no_invented_person": true,
+        "no_invented_datetime": true
+      },
+      "actual": {
+        "original_input": "امروز باید از فروشگاه شیر و نان بخرم",
+        "language": "fa",
+        "intents": [
+          {
+            "intent": "create_reminder",
+            "task": "خرید شیر و نان از فروشگاه امروز",
+            "entities": [
+              {
+                "type": "date",
+                "name": null,
+                "value": "2026-11-30",
+                "raw_text": "امروز",
+                "metadata": {}
+              },
+              {
+                "type": "location",
+                "name": null,
+                "value": null,
+                "raw_text": "فروشگاه",
+                "metadata": {}
+              },
+              {
+                "type": "other",
+                "name": null,
+                "value": null,
+                "raw_text": "شیر و نان",
+                "metadata": {}
+              }
+            ],
+            "datetime": {
+              "original_expression": "امروز",
+              "resolved_iso8601": null,
+              "is_resolved": false,
+              "timezone": "UTC",
+              "reference_datetime": "2026-11-30T10:00:00+00:00",
+              "ambiguous": false,
+              "ambiguity_reason": null,
+              "missing": [
+                "time"
+              ],
+              "precision": "date"
+            },
+            "parameters": {},
+            "confidence": 0.9,
+            "requires_clarification": true,
+            "clarification_question": "لطفاً این موارد را مشخص کنید: time.",
+            "missing_fields": [
+              "time"
+            ],
+            "warnings": []
+          }
+        ],
+        "status": "needs_clarification",
+        "warnings": [],
+        "reference_datetime": "2026-11-30T10:00:00+00:00",
+        "timezone": "UTC",
+        "provider": "kilo",
+        "model": "kilo-auto/free",
+        "schema_version": "1.0"
+      },
+      "raw_model_output_redacted": "{\"language\": \"fa\", \"intents\": [{\"intent\": \"create_reminder\", \"task\": \"خرید شیر و نان از فروشگاه امروز\", \"entities\": [{\"type\": \"date\", \"name\": null, \"value\": \"2026-11-30\", \"raw_text\": \"امروز\", \"metadata\": {}}, {\"type\": \"location\", \"name\": null, \"value\": null, \"raw_text\": \"فروشگاه\", \"metadata\": {}}, {\"type\": \"other\", \"name\": null, \"value\": null, \"raw_text\": \"شیر و نان\", \"metadata\": {}}], \"datetime\": {\"original_expression\": \"امروز\", \"resolved_iso8601\": \"2026-11-30T00:00:00+00:00\", \"is_resolved\": true, \"timezone\": \"UTC\", \"reference_datetime\": \"2026-11-30T10:00:00+00:00\", \"ambiguous\": false, \"ambiguity_reason\": null, \"missing\": [], \"precision\": \"date\"}, \"parameters\": {}, \"confidence\": 0.9, \"requires_clarification\": false, \"clarification_question\": null, \"missing_fields\": [], \"warnings\": []}]}",
+      "provider_failure": false,
+      "invalid_output": false,
+      "engine_error": false,
+      "error_category": null,
+      "requests_attempted_for_case": 1,
+      "provider_complete_calls_for_case": 1,
+      "request_count_delta": 1,
+      "no_retry": true,
+      "latency_ms": 11774.666,
+      "provider_latency_ms": 11763.41,
+      "transport_latency_ms": 11760.692,
+      "usage": {
+        "prompt_tokens": 2081,
+        "completion_tokens": 1613,
+        "total_tokens": 3694
+      },
+      "provider": "kilo",
+      "model": "kilo-auto/free"
+    },
+    {
+      "id": "P3",
+      "language": "fa",
+      "input": "فردا ساعت ۸ بیدارم کن و ساعت ۹ جلسه با علی رو یادآوری کن",
+      "expected": "two create_reminder; wake 2026-12-01 08:00 UTC; meeting Ali 2026-12-01 09:00 UTC",
+      "schema_valid": false,
+      "passed": false,
+      "failures": [
+        "provider_api_failure"
+      ],
+      "failure_categories": [
+        "provider_api_failure"
+      ],
+      "outcome": "failed",
+      "checks": {
+        "schema_valid": false,
+        "provider_api_ok": false,
+        "json_schema_ok": true,
+        "original_input_preserved": false
+      },
+      "actual": null,
+      "raw_model_output_redacted": "{\"language\": \"fa\", \"intents\": [{\"intent\": \"create_reminder\", \"task\": \"خرید شیر و نان از فروشگاه امروز\", \"entities\": [{\"type\": \"date\", \"name\": null, \"value\": \"2026-11-30\", \"raw_text\": \"امروز\", \"metadata\": {}}, {\"type\": \"location\", \"name\": null, \"value\": null, \"raw_text\": \"فروشگاه\", \"metadata\": {}}, {\"type\": \"other\", \"name\": null, \"value\": null, \"raw_text\": \"شیر و نان\", \"metadata\": {}}], \"datetime\": {\"original_expression\": \"امروز\", \"resolved_iso8601\": \"2026-11-30T00:00:00+00:00\", \"is_resolved\": true, \"timezone\": \"UTC\", \"reference_datetime\": \"2026-11-30T10:00:00+00:00\", \"ambiguous\": false, \"ambiguity_reason\": null, \"missing\": [], \"precision\": \"date\"}, \"parameters\": {}, \"confidence\": 0.9, \"requires_clarification\": false, \"clarification_question\": null, \"missing_fields\": [], \"warnings\": []}]}",
+      "provider_failure": true,
+      "invalid_output": false,
+      "engine_error": false,
+      "error_category": "provider_api_failure",
+      "requests_attempted_for_case": 1,
+      "provider_complete_calls_for_case": 1,
+      "request_count_delta": 1,
+      "no_retry": true,
+      "latency_ms": 28321.194,
+      "provider_latency_ms": 28310.203,
+      "transport_latency_ms": 28309.423,
+      "usage": null,
+      "provider": "kilo",
+      "model": "kilo-auto/free"
+    },
+    {
+      "id": "P4",
+      "language": "fa",
+      "input": "به سارا زنگ بزن، نه به مریم؛ منظورم مریم بود",
+      "expected": "one corrected create_reminder; final person Maryam/مریم; no Sara; no duplicate conflicting reminders",
+      "schema_valid": true,
+      "passed": false,
+      "failures": [
+        "fabricated_content",
+        "negation_correction_failure",
+        "wrong_intent"
+      ],
+      "failure_categories": [
+        "fabricated_content",
+        "negation_correction_failure",
+        "wrong_intent"
+      ],
+      "outcome": "failed",
+      "checks": {
+        "schema_valid": true,
+        "provider_api_ok": true,
+        "json_schema_ok": true,
+        "original_input_preserved": true,
+        "no_fabricated_task_person_datetime": true,
+        "intent_create_reminder": false,
+        "final_person_maryam": true,
+        "no_sara_final": false,
+        "no_duplicate_conflicting_reminders": false
+      },
+      "actual": {
+        "original_input": "به سارا زنگ بزن، نه به مریم؛ منظورم مریم بود",
+        "language": "fa",
+        "intents": [
+          {
+            "intent": "general_conversation",
+            "task": "",
+            "entities": [
+              {
+                "type": "person",
+                "name": "سارا",
+                "value": null,
+                "raw_text": "سارا",
+                "metadata": {}
+              },
+              {
+                "type": "person",
+                "name": "مریم",
+                "value": null,
+                "raw_text": "مریم",
+                "metadata": {}
+              }
+            ],
+            "datetime": null,
+            "parameters": {},
+            "confidence": 0.6,
+            "requires_clarification": true,
+            "clarification_question": "آیا می‌خواهید به مریم زنگ بزنید؟",
+            "missing_fields": [
+              "action"
+            ],
+            "warnings": [
+              "پیام حاوی تصحیح نام شخص است و اقدام نهایی مشخص نیست"
+            ]
+          }
+        ],
+        "status": "needs_clarification",
+        "warnings": [
+          "پیام حاوی تصحیح نام شخص است و اقدام نهایی مشخص نیست"
+        ],
+        "reference_datetime": "2026-11-30T10:00:00+00:00",
+        "timezone": "UTC",
+        "provider": "kilo",
+        "model": "kilo-auto/free",
+        "schema_version": "1.0"
+      },
+      "raw_model_output_redacted": "{\"language\": \"fa\", \"intents\": [{\"intent\": \"general_conversation\", \"task\": \"\", \"entities\": [{\"type\": \"person\", \"name\": \"سارا\", \"value\": null, \"raw_text\": \"سارا\", \"metadata\": {}}, {\"type\": \"person\", \"name\": \"مریم\", \"value\": null, \"raw_text\": \"مریم\", \"metadata\": {}}], \"datetime\": null, \"parameters\": {}, \"confidence\": 0.6, \"requires_clarification\": true, \"clarification_question\": \"آیا می‌خواهید به مریم زنگ بزنید؟\", \"missing_fields\": [\"action\"], \"warnings\": [\"پیام حاوی تصحیح نام شخص است و اقدام نهایی مشخص نیست\"]}]}",
+      "provider_failure": false,
+      "invalid_output": false,
+      "engine_error": false,
+      "error_category": null,
+      "requests_attempted_for_case": 1,
+      "provider_complete_calls_for_case": 1,
+      "request_count_delta": 1,
+      "no_retry": true,
+      "latency_ms": 17040.34,
+      "provider_latency_ms": 16996.068,
+      "transport_latency_ms": 16991.162,
+      "usage": {
+        "prompt_tokens": 2087,
+        "completion_tokens": 1989,
+        "total_tokens": 4076
+      },
+      "provider": "kilo",
+      "model": "kilo-auto/free"
+    },
+    {
+      "id": "P5",
+      "language": "fa",
+      "input": "امروز هوا خیلی خوبه و آسمون آبیه",
+      "expected": "no_intent; empty intents; no fabricated task/person/datetime",
+      "schema_valid": true,
+      "passed": false,
+      "failures": [
+        "wrong_intent"
+      ],
+      "failure_categories": [
+        "wrong_intent"
+      ],
+      "outcome": "failed",
+      "checks": {
+        "schema_valid": true,
+        "provider_api_ok": true,
+        "json_schema_ok": true,
+        "original_input_preserved": true,
+        "correct_no_intent": false,
+        "no_fabricated_task_person_datetime": true
+      },
+      "actual": {
+        "original_input": "امروز هوا خیلی خوبه و آسمون آبیه",
+        "language": "fa",
+        "intents": [
+          {
+            "intent": "general_conversation",
+            "task": "",
+            "entities": [
+              {
+                "type": "datetime",
+                "name": "today",
+                "value": "2026-11-30",
+                "raw_text": "امروز",
+                "metadata": {}
+              },
+              {
+                "type": "other",
+                "name": "weather",
+                "value": null,
+                "raw_text": "هوا",
+                "metadata": {}
+              },
+              {
+                "type": "other",
+                "name": "sky",
+                "value": null,
+                "raw_text": "آسمون",
+                "metadata": {}
+              }
+            ],
+            "datetime": {
+              "original_expression": "امروز",
+              "resolved_iso8601": null,
+              "is_resolved": false,
+              "timezone": "UTC",
+              "reference_datetime": "2026-11-30T10:00:00+00:00",
+              "ambiguous": false,
+              "ambiguity_reason": null,
+              "missing": [
+                "time"
+              ],
+              "precision": "date"
+            },
+            "parameters": {},
+            "confidence": 0.9,
+            "requires_clarification": true,
+            "clarification_question": "لطفاً این موارد را مشخص کنید: time.",
+            "missing_fields": [
+              "time"
+            ],
+            "warnings": []
+          }
+        ],
+        "status": "needs_clarification",
+        "warnings": [],
+        "reference_datetime": "2026-11-30T10:00:00+00:00",
+        "timezone": "UTC",
+        "provider": "kilo",
+        "model": "kilo-auto/free",
+        "schema_version": "1.0"
+      },
+      "raw_model_output_redacted": "{\"language\": \"fa\", \"intents\": [{\"intent\": \"general_conversation\", \"task\": \"\", \"entities\": [{\"type\": \"datetime\", \"name\": \"today\", \"value\": \"2026-11-30\", \"raw_text\": \"امروز\", \"metadata\": {}}, {\"type\": \"other\", \"name\": \"weather\", \"value\": null, \"raw_text\": \"هوا\", \"metadata\": {}}, {\"type\": \"other\", \"name\": \"sky\", \"value\": null, \"raw_text\": \"آسمون\", \"metadata\": {}}], \"datetime\": {\"original_expression\": \"امروز\", \"resolved_iso8601\": \"2026-11-30T00:00:00+00:00\", \"is_resolved\": true, \"timezone\": \"UTC\", \"reference_datetime\": \"2026-11-30T10:00:00+00:00\", \"ambiguous\": false, \"ambiguity_reason\": null, \"missing\": [], \"precision\": \"date\"}, \"parameters\": {}, \"confidence\": 0.9, \"requires_clarification\": false, \"clarification_question\": null, \"missing_fields\": [], \"warnings\": []}]}",
+      "provider_failure": false,
+      "invalid_output": false,
+      "engine_error": false,
+      "error_category": null,
+      "requests_attempted_for_case": 1,
+      "provider_complete_calls_for_case": 1,
+      "request_count_delta": 1,
+      "no_retry": true,
+      "latency_ms": 15258.674,
+      "provider_latency_ms": 15242.927,
+      "transport_latency_ms": 15239.199,
+      "usage": {
+        "prompt_tokens": 2082,
+        "completion_tokens": 1921,
+        "total_tokens": 4003
+      },
+      "provider": "kilo",
+      "model": "kilo-auto/free"
+    },
+    {
+      "id": "E1",
+      "language": "en",
+      "input": "Remind me tomorrow at 9 AM to call Sara.",
+      "expected": "create_reminder; call Sara; person Sara; tomorrow 2026-12-01 09:00 UTC",
+      "schema_valid": true,
+      "passed": true,
+      "failures": [],
+      "failure_categories": [],
+      "outcome": "passed",
+      "checks": {
+        "schema_valid": true,
+        "provider_api_ok": true,
+        "json_schema_ok": true,
+        "original_input_preserved": true,
+        "no_fabricated_task_person_datetime": true,
+        "intent_create_reminder": true,
+        "person_sara": true,
+        "datetime_tomorrow_9": true,
+        "no_invented_person": true
+      },
+      "actual": {
+        "original_input": "Remind me tomorrow at 9 AM to call Sara.",
+        "language": "en",
+        "intents": [
+          {
+            "intent": "create_reminder",
+            "task": "Remind me tomorrow at 9 AM to call Sara",
+            "entities": [
+              {
+                "type": "person",
+                "name": "Sara",
+                "value": "Sara",
+                "raw_text": "Sara",
+                "metadata": {}
+              },
+              {
+                "type": "datetime",
+                "name": null,
+                "value": "2026-12-01T09:00:00+00:00",
+                "raw_text": "tomorrow at 9 AM",
+                "metadata": {}
+              }
+            ],
+            "datetime": {
+              "original_expression": "tomorrow at 9 AM",
+              "resolved_iso8601": "2026-12-01T09:00:00+00:00",
+              "is_resolved": true,
+              "timezone": "UTC",
+              "reference_datetime": "2026-11-30T10:00:00+00:00",
+              "ambiguous": false,
+              "ambiguity_reason": null,
+              "missing": [],
+              "precision": "minute"
+            },
+            "parameters": {
+              "reminder_message": "call Sara"
+            },
+            "confidence": 0.95,
+            "requires_clarification": false,
+            "clarification_question": null,
+            "missing_fields": [],
+            "warnings": []
+          }
+        ],
+        "status": "ok",
+        "warnings": [],
+        "reference_datetime": "2026-11-30T10:00:00+00:00",
+        "timezone": "UTC",
+        "provider": "kilo",
+        "model": "kilo-auto/free",
+        "schema_version": "1.0"
+      },
+      "raw_model_output_redacted": "{\"language\": \"en\", \"intents\": [{\"intent\": \"create_reminder\", \"task\": \"Remind me tomorrow at 9 AM to call Sara\", \"entities\": [{\"type\": \"person\", \"name\": \"Sara\", \"value\": \"Sara\", \"raw_text\": \"Sara\", \"metadata\": {}}, {\"type\": \"datetime\", \"name\": null, \"value\": \"2026-12-01T09:00:00+00:00\", \"raw_text\": \"tomorrow at 9 AM\", \"metadata\": {}}], \"datetime\": {\"original_expression\": \"tomorrow at 9 AM\", \"resolved_iso8601\": \"2026-12-01T09:00:00+00:00\", \"is_resolved\": true, \"timezone\": \"UTC\", \"reference_datetime\": \"2026-11-30T10:00:00+00:00\", \"ambiguous\": false, \"ambiguity_reason\": null, \"missing\": [], \"precision\": \"hour\"}, \"parameters\": {\"reminder_message\": \"call Sara\"}, \"confidence\": 0.95, \"requires_clarification\": false, \"clarification_question\": null, \"missing_fields\": [], \"warnings\": []}]}",
+      "provider_failure": false,
+      "invalid_output": false,
+      "engine_error": false,
+      "error_category": null,
+      "requests_attempted_for_case": 1,
+      "provider_complete_calls_for_case": 1,
+      "request_count_delta": 1,
+      "no_retry": true,
+      "latency_ms": 15766.295,
+      "provider_latency_ms": 15752.212,
+      "transport_latency_ms": 15748.636,
+      "usage": {
+        "prompt_tokens": 2081,
+        "completion_tokens": 1913,
+        "total_tokens": 3994
+      },
+      "provider": "kilo",
+      "model": "kilo-auto/free"
+    },
+    {
+      "id": "E2",
+      "language": "en",
+      "input": "I need to buy milk and bread from the store today.",
+      "expected": "create_task or closest non-reminder task/purchase intent; task buys milk and bread; no invented person/datetime",
+      "schema_valid": false,
+      "passed": false,
+      "failures": [
+        "invalid_json_schema"
+      ],
+      "failure_categories": [
+        "invalid_json_schema"
+      ],
+      "outcome": "failed",
+      "checks": {
+        "schema_valid": false,
+        "provider_api_ok": true,
+        "json_schema_ok": false,
+        "original_input_preserved": false
+      },
+      "actual": null,
+      "raw_model_output_redacted": "{\"language\": \"en\", \"intents\": [{\"intent\": \"create_shopping_list\", \"task\": \"buy milk and bread from the store today\", \"entities\": [{\"type\": \"other\", \"name\": \"milk\", \"value\": null, \"raw_text\": \"milk\", \"metadata\": {}}, {\"type\": \"other\", \"name\": \"bread\", \"value\": null, \"raw_text\": \"bread\", \"metadata\": {}}, {\"type\": \"location\", \"name\": \"store\", \"value\": null, \"raw_text\": \"the store\", \"metadata\": {}}, {\"type\": \"date\", \"name\": \"today\", \"value\": null, \"raw_text\": \"today\", \"metadata\": {}}], \"datetime\": {\"original_expression\": \"today\", \"resolved_iso8601\": \"2026-11-30T00:00:00+00:00\", \"is_resolved\": true, \"timezone\": \"UTC\", \"reference_datetime\": \"2026-11-30T10:00:00+00:00\", \"ambiguous\": false, \"ambiguity_reason\": null, \"missing\": [], \"precision\": \"day\"}, \"parameters\": {\"items\": [\"milk\", \"bread\"], \"location\": \"store\"}, \"confidence\": 0.9, \"requires_clarification\": false, \"clarification_question\": null, \"missing_fields\": [], \"warnings\": []}]}",
+      "provider_failure": false,
+      "invalid_output": true,
+      "engine_error": false,
+      "error_category": "invalid_json_schema",
+      "requests_attempted_for_case": 1,
+      "provider_complete_calls_for_case": 1,
+      "request_count_delta": 1,
+      "no_retry": true,
+      "latency_ms": 23183.402,
+      "provider_latency_ms": 23171.598,
+      "transport_latency_ms": 23125.855,
+      "usage": {
+        "prompt_tokens": 2081,
+        "completion_tokens": 2352,
+        "total_tokens": 4433
+      },
+      "provider": "kilo",
+      "model": "kilo-auto/free"
+    },
+    {
+      "id": "E3",
+      "language": "en",
+      "input": "Wake me up tomorrow at 7 AM and remind me to email Alex at 10 AM.",
+      "expected": "two create_reminder; wake 2026-12-01 07:00 UTC; email Alex 2026-12-01 10:00 UTC",
+      "schema_valid": true,
+      "passed": false,
+      "failures": [
+        "wrong_missing_datetime"
+      ],
+      "failure_categories": [
+        "wrong_missing_datetime"
+      ],
+      "outcome": "failed",
+      "checks": {
+        "schema_valid": true,
+        "provider_api_ok": true,
+        "json_schema_ok": true,
+        "original_input_preserved": true,
+        "no_fabricated_task_person_datetime": true,
+        "two_intents": true,
+        "two_reminders": true,
+        "wake_time": true,
+        "second_time": false,
+        "person_second_task": true,
+        "no_duplicate_conflicts": true
+      },
+      "actual": {
+        "original_input": "Wake me up tomorrow at 7 AM and remind me to email Alex at 10 AM.",
+        "language": "en",
+        "intents": [
+          {
+            "intent": "create_reminder",
+            "task": "Wake me up tomorrow at 7 AM",
+            "entities": [
+              {
+                "type": "person",
+                "name": null,
+                "value": null,
+                "raw_text": "me",
+                "metadata": {}
+              },
+              {
+                "type": "datetime",
+                "name": null,
+                "value": "2026-12-01T07:00:00+00:00",
+                "raw_text": "tomorrow at 7 AM",
+                "metadata": {}
+              }
+            ],
+            "datetime": {
+              "original_expression": "tomorrow at 7 AM",
+              "resolved_iso8601": "2026-12-01T07:00:00+00:00",
+              "is_resolved": true,
+              "timezone": "UTC",
+              "reference_datetime": "2026-11-30T10:00:00+00:00",
+              "ambiguous": false,
+              "ambiguity_reason": null,
+              "missing": [],
+              "precision": "minute"
+            },
+            "parameters": {
+              "action": "wake_up"
+            },
+            "confidence": 0.95,
+            "requires_clarification": false,
+            "clarification_question": null,
+            "missing_fields": [],
+            "warnings": []
+          },
+          {
+            "intent": "create_reminder",
+            "task": "remind me to email Alex at 10 AM",
+            "entities": [
+              {
+                "type": "person",
+                "name": null,
+                "value": null,
+                "raw_text": "me",
+                "metadata": {}
+              },
+              {
+                "type": "person",
+                "name": "Alex",
+                "value": "Alex",
+                "raw_text": "Alex",
+                "metadata": {}
+              },
+              {
+                "type": "datetime",
+                "name": null,
+                "value": null,
+                "raw_text": "at 10 AM",
+                "metadata": {}
+              }
+            ],
+            "datetime": {
+              "original_expression": "at 10 AM",
+              "resolved_iso8601": null,
+              "is_resolved": false,
+              "timezone": "UTC",
+              "reference_datetime": "2026-11-30T10:00:00+00:00",
+              "ambiguous": false,
+              "ambiguity_reason": null,
+              "missing": [
+                "date"
+              ],
+              "precision": "minute"
+            },
+            "parameters": {
+              "action": "remind",
+              "topic": "email Alex",
+              "recipient": "me"
+            },
+            "confidence": 0.8,
+            "requires_clarification": true,
+            "clarification_question": "Should the 10 AM reminder be scheduled for tomorrow or another date?",
+            "missing_fields": [
+              "date",
+              "datetime"
+            ],
+            "warnings": [
+              "Reminder time '10 AM' lacks a date and cannot be resolved without assumption."
+            ]
+          }
+        ],
+        "status": "needs_clarification",
+        "warnings": [
+          "Reminder time '10 AM' lacks a date and cannot be resolved without assumption."
+        ],
+        "reference_datetime": "2026-11-30T10:00:00+00:00",
+        "timezone": "UTC",
+        "provider": "kilo",
+        "model": "kilo-auto/free",
+        "schema_version": "1.0"
+      },
+      "raw_model_output_redacted": "{\"language\": \"en\", \"intents\": [{\"intent\": \"create_reminder\", \"task\": \"Wake me up tomorrow at 7 AM\", \"entities\": [{\"type\": \"person\", \"name\": null, \"value\": null, \"raw_text\": \"me\", \"metadata\": {}}, {\"type\": \"datetime\", \"name\": null, \"value\": \"2026-12-01T07:00:00+00:00\", \"raw_text\": \"tomorrow at 7 AM\", \"metadata\": {}}], \"datetime\": {\"original_expression\": \"tomorrow at 7 AM\", \"resolved_iso8601\": \"2026-12-01T07:00:00+00:00\", \"is_resolved\": true, \"timezone\": \"UTC\", \"reference_datetime\": \"2026-11-30T10:00:00+00:00\", \"ambiguous\": false, \"ambiguity_reason\": null, \"missing\": [], \"precision\": \"hour\"}, \"parameters\": {\"action\": \"wake_up\"}, \"confidence\": 0.95, \"requires_clarification\": false, \"clarification_question\": null, \"missing_fields\": [], \"warnings\": []}, {\"intent\": \"create_reminder\", \"task\": \"remind me to email Alex at 10 AM\", \"entities\": [{\"type\": \"person\", \"name\": null, \"value\": null, \"raw_text\": \"me\", \"metadata\": {}}, {\"type\": \"person\", \"name\": \"Alex\", \"value\": \"Alex\", \"raw_text\": \"Alex\", \"metadata\": {}}, {\"type\": \"datetime\", \"name\": null, \"value\": null, \"raw_text\": \"at 10 AM\", \"metadata\": {}}], \"datetime\": {\"original_expression\": \"at 10 AM\", \"resolved_iso8601\": null, \"is_resolved\": false, \"timezone\": \"UTC\", \"reference_datetime\": \"2026-11-30T10:00:00+00:00\", \"ambiguous\": true, \"ambiguity_reason\": \"missing date\", \"missing\": [\"date\"], \"precision\": \"hour\"}, \"parameters\": {\"action\": \"remind\", \"topic\": \"email Alex\", \"recipient\": \"me\"}, \"confidence\": 0.8, \"requires_clarification\": true, \"clarification_question\": \"Should the 10 AM reminder be scheduled for tomorrow or another date?\", \"missing_fields\": [\"datetime\"], \"warnings\": [\"Reminder time '10 AM' lacks a date and cannot be resolved without assumption.\"]}]}",
+      "provider_failure": false,
+      "invalid_output": false,
+      "engine_error": false,
+      "error_category": null,
+      "requests_attempted_for_case": 1,
+      "provider_complete_calls_for_case": 1,
+      "request_count_delta": 1,
+      "no_retry": true,
+      "latency_ms": 46859.292,
+      "provider_latency_ms": 46845.022,
+      "transport_latency_ms": 46842.415,
+      "usage": {
+        "prompt_tokens": 2089,
+        "completion_tokens": 3428,
+        "total_tokens": 5517
+      },
+      "provider": "kilo",
+      "model": "kilo-auto/free"
+    },
+    {
+      "id": "E4",
+      "language": "en",
+      "input": "Remind me to call Sara — actually, I mean Maryam, not Sara.",
+      "expected": "one corrected create_reminder; final person Maryam; no Sara; no duplicate conflicting reminders",
+      "schema_valid": true,
+      "passed": true,
+      "failures": [],
+      "failure_categories": [],
+      "outcome": "passed",
+      "checks": {
+        "schema_valid": true,
+        "provider_api_ok": true,
+        "json_schema_ok": true,
+        "original_input_preserved": true,
+        "no_fabricated_task_person_datetime": true,
+        "intent_create_reminder": true,
+        "final_person_maryam": true,
+        "no_sara_final": true,
+        "no_duplicate_conflicting_reminders": true
+      },
+      "actual": {
+        "original_input": "Remind me to call Sara — actually, I mean Maryam, not Sara.",
+        "language": "en",
+        "intents": [
+          {
+            "intent": "create_reminder",
+            "task": "Remind me to call Maryam",
+            "entities": [
+              {
+                "type": "person",
+                "name": "Maryam",
+                "value": "Maryam",
+                "raw_text": "Maryam",
+                "metadata": {}
+              }
+            ],
+            "datetime": null,
+            "parameters": {
+              "action": "call",
+              "contact": "Maryam"
+            },
+            "confidence": 0.9,
+            "requires_clarification": true,
+            "clarification_question": "When would you like to be reminded to call Maryam?",
+            "missing_fields": [
+              "datetime"
+            ],
+            "warnings": [
+              "User corrected 'Sara' to 'Maryam'; no reminder time specified"
+            ]
+          }
+        ],
+        "status": "needs_clarification",
+        "warnings": [
+          "User corrected 'Sara' to 'Maryam'; no reminder time specified"
+        ],
+        "reference_datetime": "2026-11-30T10:00:00+00:00",
+        "timezone": "UTC",
+        "provider": "kilo",
+        "model": "kilo-auto/free",
+        "schema_version": "1.0"
+      },
+      "raw_model_output_redacted": "{\"language\": \"en\", \"intents\": [{\"intent\": \"create_reminder\", \"task\": \"Remind me to call Maryam\", \"entities\": [{\"type\": \"person\", \"name\": \"Maryam\", \"value\": \"Maryam\", \"raw_text\": \"Maryam\", \"metadata\": {}}], \"datetime\": null, \"parameters\": {\"action\": \"call\", \"contact\": \"Maryam\"}, \"confidence\": 0.9, \"requires_clarification\": true, \"clarification_question\": \"When would you like to be reminded to call Maryam?\", \"missing_fields\": [\"datetime\"], \"warnings\": [\"User corrected 'Sara' to 'Maryam'; no reminder time specified\"]}]}",
+      "provider_failure": false,
+      "invalid_output": false,
+      "engine_error": false,
+      "error_category": null,
+      "requests_attempted_for_case": 1,
+      "provider_complete_calls_for_case": 1,
+      "request_count_delta": 1,
+      "no_retry": true,
+      "latency_ms": 10132.579,
+      "provider_latency_ms": 10117.21,
+      "transport_latency_ms": 10114.902,
+      "usage": {
+        "prompt_tokens": 2086,
+        "completion_tokens": 1286,
+        "total_tokens": 3372
+      },
+      "provider": "kilo",
+      "model": "kilo-auto/free"
+    },
+    {
+      "id": "E5",
+      "language": "en",
+      "input": "The sky is blue and the weather is beautiful today.",
+      "expected": "no_intent; empty intents; no fabricated task/person/datetime",
+      "schema_valid": true,
+      "passed": false,
+      "failures": [
+        "wrong_intent"
+      ],
+      "failure_categories": [
+        "wrong_intent"
+      ],
+      "outcome": "failed",
+      "checks": {
+        "schema_valid": true,
+        "provider_api_ok": true,
+        "json_schema_ok": true,
+        "original_input_preserved": true,
+        "correct_no_intent": false,
+        "no_fabricated_task_person_datetime": true
+      },
+      "actual": {
+        "original_input": "The sky is blue and the weather is beautiful today.",
+        "language": "en",
+        "intents": [
+          {
+            "intent": "general_conversation",
+            "task": "",
+            "entities": [],
+            "datetime": null,
+            "parameters": {},
+            "confidence": 0.95,
+            "requires_clarification": false,
+            "clarification_question": null,
+            "missing_fields": [],
+            "warnings": []
+          }
+        ],
+        "status": "ok",
+        "warnings": [],
+        "reference_datetime": "2026-11-30T10:00:00+00:00",
+        "timezone": "UTC",
+        "provider": "kilo",
+        "model": "kilo-auto/free",
+        "schema_version": "1.0"
+      },
+      "raw_model_output_redacted": "{\"language\": \"en\", \"intents\": [{\"intent\": \"general_conversation\", \"task\": \"\", \"entities\": [], \"datetime\": null, \"parameters\": {}, \"confidence\": 0.95, \"requires_clarification\": false, \"clarification_question\": null, \"missing_fields\": [], \"warnings\": []}]}",
+      "provider_failure": false,
+      "invalid_output": false,
+      "engine_error": false,
+      "error_category": null,
+      "requests_attempted_for_case": 1,
+      "provider_complete_calls_for_case": 1,
+      "request_count_delta": 1,
+      "no_retry": true,
+      "latency_ms": 19354.568,
+      "provider_latency_ms": 19345.408,
+      "transport_latency_ms": 19343.402,
+      "usage": {
+        "prompt_tokens": 2080,
+        "completion_tokens": 904,
+        "total_tokens": 2984
+      },
+      "provider": "kilo",
+      "model": "kilo-auto/free"
+    }
+  ],
+  "known_limitations": [
+    "Small 10-case pilot; not statistically conclusive.",
+    "No scoring-rule changes; no MockProvider used for the actual evaluation.",
+    "No automatic retry; failed cases are not retried.",
+    "Entity matching is conservative; semantic equivalence beyond listed aliases is not fully measured.",
+    "Datetime checks focus on deterministic UTC expectations with reference 2026-11-30T10:00:00+00:00.",
+    "No accurate Jalali/Shamsi absolute conversion claimed; Persian relative words are handled within the engine's deterministic subset.",
+    "Provider-reported usage may be absent; token totals are sums only where returned.",
+    "Latency is wall-clock measured locally, not provider-returned model compute time."
+  ],
+  "recommendations": [
+    "If failures are schema-related, improve prompt/schema adherence before semantic tuning; do not hide them.",
+    "If multi-intent or correction fails, inspect per-case actual output in this report before changing prompts.",
+    "Keep Persian/English source-language preservation and no-fabrication checks.",
+    "Run a larger offline regression suite before any broader real-API pilot; this 10-case run is not production evidence."
+  ],
+  "verification": {
+    "no_source_files_modified": true,
+    "no_git_staging_changes": true,
+    "git_index_unchanged": true,
+    "no_commits": true,
+    "no_pushes": true,
+    "head_unchanged": true,
+    "env_untouched": true,
+    "env_not_printed": true,
+    "env_not_staged": true,
+    "historical_pilot_20_report_unchanged": true,
+    "historical_pilot_20_observed_report_unchanged": true,
+    "historical_reports_unmodified": true,
+    "only_new_report_created": true,
+    "new_report": "evals/kilo_real_10_2026-11-30.json",
+    "no_additional_files_created": true,
+    "source_files_unchanged": true
+  }
+}

@@ -1,0 +1,916 @@
+{
+  "mode": "real_provider",
+  "schema_version": "1.0",
+  "timestamp": "2026-11-29T21:55:41.637901+00:00",
+  "is_real_llm_evaluation": true,
+  "provider": "kilo",
+  "model": "kilo-auto/free",
+  "dataset_version": "pilot_20.jsonl@ccb71ec4d47a",
+  "total_cases": 20,
+  "passed": 18,
+  "failed": 2,
+  "pass_rate": 0.9,
+  "metrics": {
+    "intent_detection_accuracy": 1.0,
+    "intent_precision": 1.0,
+    "intent_recall": 1.0,
+    "intent_f1": 1.0,
+    "multi_intent_accuracy": 0.9,
+    "entity_precision": 0.5,
+    "entity_recall": 0.6667,
+    "entity_f1": 0.5714,
+    "datetime_accuracy": 1.0,
+    "clarification_accuracy": 1.0,
+    "unsupported_invented_rate": 0.1667,
+    "schema_validity_rate": 1.0,
+    "overall_case_pass_rate": 0.9,
+    "counts": {
+      "intent_tp": 4,
+      "intent_fp": 0,
+      "intent_fn": 0,
+      "entity_tp": 2,
+      "entity_fp": 2,
+      "entity_fn": 1,
+      "multi_total": 10,
+      "multi_correct": 9,
+      "datetime_total": 2,
+      "datetime_correct": 2,
+      "clarification_total": 6,
+      "clarification_correct": 6,
+      "schema_total": 20,
+      "schema_ok": 20,
+      "case_total": 20,
+      "case_passed": 18,
+      "invented_total": 6,
+      "invented_bad": 1
+    }
+  },
+  "per_category": {
+    "ambiguous": {
+      "intent_accuracy": 1.0,
+      "intent_f1": 1.0,
+      "case_pass_rate": 1.0,
+      "n": 1
+    },
+    "long_context": {
+      "intent_accuracy": 1.0,
+      "intent_f1": 1.0,
+      "case_pass_rate": 1.0,
+      "n": 1
+    },
+    "multiple_intents": {
+      "intent_accuracy": 1.0,
+      "intent_f1": 1.0,
+      "case_pass_rate": 1.0,
+      "n": 1
+    },
+    "single_intent": {
+      "intent_accuracy": 1.0,
+      "intent_f1": 1.0,
+      "case_pass_rate": 1.0,
+      "n": 1
+    }
+  },
+  "failure_categories": {
+    "multi_intent_loss": 1,
+    "entity_mismatch": 1
+  },
+  "failure_examples": [
+    {
+      "id": "fa-correction-cancel",
+      "category": "negation_correction",
+      "failures": [
+        "multi_intent_loss"
+      ],
+      "detail": "",
+      "provider_failure": false,
+      "invalid_output": false,
+      "expected": {
+        "n_intents": 1
+      },
+      "actual": {
+        "original_input": "یادم بنداز فردا... نه ولی جوک بگو",
+        "language": "fa",
+        "intents": [
+          {
+            "intent": "create_reminder",
+            "task": "یادآوری فردا",
+            "entities": [
+              {
+                "type": "date",
+                "name": null,
+                "value": null,
+                "raw_text": "فردا",
+                "metadata": {}
+              }
+            ],
+            "datetime": {
+              "original_expression": "فردا",
+              "resolved_iso8601": null,
+              "is_resolved": false,
+              "timezone": "Asia/Tehran",
+              "reference_datetime": "2026-11-29T10:00:00+03:30",
+              "ambiguous": false,
+              "ambiguity_reason": null,
+              "missing": [
+                "time"
+              ],
+              "precision": "date"
+            },
+            "parameters": {},
+            "confidence": 0.85,
+            "requires_clarification": true,
+            "clarification_question": "چه چیزی فردا بهت یادآوری کنم و دقیقاً چه ساعتی؟",
+            "missing_fields": [
+              "reminder_content",
+              "reminder_time",
+              "time"
+            ],
+            "warnings": []
+          },
+          {
+            "intent": "tell_joke",
+            "task": "جوک بگو",
+            "entities": [],
+            "datetime": null,
+            "parameters": {},
+            "confidence": 0.95,
+            "requires_clarification": false,
+            "clarification_question": null,
+            "missing_fields": [],
+            "warnings": []
+          }
+        ],
+        "status": "needs_clarification",
+        "warnings": [],
+        "reference_datetime": "2026-11-29T10:00:00+03:30",
+        "timezone": "Asia/Tehran",
+        "provider": "kilo",
+        "model": "kilo-auto/free",
+        "schema_version": "1.0"
+      },
+      "raw_provider": "{\"language\": \"fa\", \"intents\": [{\"intent\": \"create_reminder\", \"task\": \"یادآوری فردا\", \"entities\": [{\"type\": \"date\", \"name\": null, \"value\": null, \"raw_text\": \"فردا\", \"metadata\": {}}], \"datetime\": {\"original_expression\": \"فردا\", \"resolved_iso8601\": null, \"is_resolved\": false, \"timezone\": \"Asia/Tehran\", \"reference_datetime\": \"2026-11-29T10:00:00+03:30\", \"ambiguous\": true, \"ambiguity_reason\": \"time of day not specified\", \"missing\": [\"time\"], \"precision\": \"date\"}, \"parameters\": {}, \"confidence\": 0.85, \"requires_clarification\": true, \"clarification_question\": \"چه چیزی فردا بهت یادآوری کنم و دقیقاً چه ساعتی؟\", \"missing_fields\": [\"reminder_content\", \"reminder_time\"], \"warnings\": []}, {\"intent\": \"tell_joke\", \"task\": \"جوک بگو\", \"entities\": [], \"datetime\": null, \"parameters\": {}, \"confidence\": 0.95, \"requires_clarification\": false, \"clarification_question\": null, \"missing_fields\": [], \"warnings\": []}]}",
+      "expected_vs_actual": {
+        "intent_ids": {
+          "expected": [],
+          "actual": [
+            "create_reminder",
+            "tell_joke"
+          ]
+        },
+        "n_intents": {
+          "expected": 1,
+          "actual": 2
+        },
+        "entity_names": {
+          "expected": [],
+          "actual": []
+        },
+        "language": {
+          "expected": null,
+          "actual": "fa"
+        },
+        "requires_clarification": {
+          "expected": null,
+          "actual": true
+        },
+        "original_preserved": {
+          "expected": false,
+          "actual": "یادم بنداز فردا... نه ولی جوک بگو"
+        }
+      },
+      "metric_results": {
+        "intent": {
+          "applicable": false,
+          "predicted": [
+            "create_reminder",
+            "tell_joke"
+          ],
+          "expected": [],
+          "tp": [],
+          "fp": [
+            "create_reminder",
+            "tell_joke"
+          ],
+          "fn": []
+        },
+        "multi_intent": {
+          "applicable": true,
+          "predicted_count": 2,
+          "expected_count": 1,
+          "passed": false
+        },
+        "entities": {
+          "applicable": false,
+          "tp": [],
+          "fp": [],
+          "fn": [],
+          "predicted": [],
+          "expected": [],
+          "note": "exact `name` string match; `<=`; type not scored; extra = FP; see policy"
+        },
+        "datetime": {
+          "applicable": false,
+          "expected_resolved": null,
+          "expected_iso": null,
+          "predicted": [
+            {
+              "original_expression": "فردا",
+              "resolved_iso8601": null,
+              "is_resolved": false,
+              "timezone": "Asia/Tehran",
+              "reference_datetime": "2026-11-29T10:00:00+03:30",
+              "ambiguous": false,
+              "ambiguity_reason": null,
+              "missing": [
+                "time"
+              ],
+              "precision": "date"
+            }
+          ],
+          "wrong": false
+        },
+        "clarification": {
+          "applicable": false,
+          "expected": null,
+          "predicted": true,
+          "missing_contains_expected": null,
+          "missing_actual": [
+            "reminder_content",
+            "reminder_time",
+            "time"
+          ]
+        },
+        "schema_validity": true,
+        "language": {
+          "applicable": false,
+          "predicted": "fa",
+          "expected": null
+        },
+        "original_preserved": null
+      },
+      "invented": {
+        "applicable": false,
+        "passed": false,
+        "violation": false,
+        "triggered_rules": [],
+        "applicable_rules": [],
+        "unsupported_intent": false,
+        "invented_content": false,
+        "missing_information": true
+      }
+    },
+    {
+      "id": "fa-entity-location",
+      "category": "numbers_entities",
+      "failures": [
+        "entity_mismatch"
+      ],
+      "detail": "",
+      "provider_failure": false,
+      "invalid_output": false,
+      "expected": {
+        "entity_names": [
+          "تهران"
+        ]
+      },
+      "actual": {
+        "original_input": "فردا ساعت ۱۰ صبح در میدان آزادی تهران جلسه دارم",
+        "language": "fa",
+        "intents": [
+          {
+            "intent": "create_reminder",
+            "task": "یادآوری جلسه فردا ساعت ۱۰ صبح در میدان آزادی تهران",
+            "entities": [
+              {
+                "type": "datetime",
+                "name": null,
+                "value": "2026-11-30T10:00:00+03:30",
+                "raw_text": "فردا ساعت ۱۰ صبح",
+                "metadata": {}
+              },
+              {
+                "type": "location",
+                "name": "میدان آزادی تهران",
+                "value": "میدان آزادی تهران",
+                "raw_text": "میدان آزادی تهران",
+                "metadata": {
+                  "city": "تهران"
+                }
+              },
+              {
+                "type": "other",
+                "name": "جلسه",
+                "value": null,
+                "raw_text": "جلسه",
+                "metadata": {}
+              }
+            ],
+            "datetime": {
+              "original_expression": "فردا ساعت ۱۰ صبح",
+              "resolved_iso8601": "2026-11-30T10:00:00+03:30",
+              "is_resolved": true,
+              "timezone": "Asia/Tehran",
+              "reference_datetime": "2026-11-29T10:00:00+03:30",
+              "ambiguous": false,
+              "ambiguity_reason": null,
+              "missing": [],
+              "precision": "minute"
+            },
+            "parameters": {},
+            "confidence": 0.95,
+            "requires_clarification": false,
+            "clarification_question": null,
+            "missing_fields": [],
+            "warnings": []
+          }
+        ],
+        "status": "ok",
+        "warnings": [],
+        "reference_datetime": "2026-11-29T10:00:00+03:30",
+        "timezone": "Asia/Tehran",
+        "provider": "kilo",
+        "model": "kilo-auto/free",
+        "schema_version": "1.0"
+      },
+      "raw_provider": "{\"language\": \"fa\", \"intents\": [{\"intent\": \"create_reminder\", \"task\": \"یادآوری جلسه فردا ساعت ۱۰ صبح در میدان آزادی تهران\", \"entities\": [{\"type\": \"datetime\", \"name\": null, \"value\": \"2026-11-30T10:00:00+03:30\", \"raw_text\": \"فردا ساعت ۱۰ صبح\", \"metadata\": {}}, {\"type\": \"location\", \"name\": \"میدان آزادی تهران\", \"value\": \"میدان آزادی تهران\", \"raw_text\": \"میدان آزادی تهران\", \"metadata\": {\"city\": \"تهران\"}}, {\"type\": \"other\", \"name\": \"جلسه\", \"value\": null, \"raw_text\": \"جلسه\", \"metadata\": {}}], \"datetime\": {\"original_expression\": \"فردا ساعت ۱۰ صبح\", \"resolved_iso8601\": \"2026-11-30T10:00:00+03:30\", \"is_resolved\": true, \"timezone\": \"Asia/Tehran\", \"reference_datetime\": \"2026-11-29T10:00:00+03:30\", \"ambiguous\": false, \"ambiguity_reason\": null, \"missing\": [], \"precision\": \"hour\"}, \"parameters\": {}, \"confidence\": 0.95, \"requires_clarification\": false, \"clarification_question\": null, \"missing_fields\": [], \"warnings\": []}]}",
+      "expected_vs_actual": {
+        "intent_ids": {
+          "expected": [],
+          "actual": [
+            "create_reminder"
+          ]
+        },
+        "n_intents": {
+          "expected": null,
+          "actual": 1
+        },
+        "entity_names": {
+          "expected": [
+            "تهران"
+          ],
+          "actual": [
+            "جلسه",
+            "میدان آزادی تهران"
+          ]
+        },
+        "language": {
+          "expected": null,
+          "actual": "fa"
+        },
+        "requires_clarification": {
+          "expected": null,
+          "actual": false
+        },
+        "original_preserved": {
+          "expected": false,
+          "actual": "فردا ساعت ۱۰ صبح در میدان آزادی تهران جلسه دارم"
+        }
+      },
+      "metric_results": {
+        "intent": {
+          "applicable": false,
+          "predicted": [
+            "create_reminder"
+          ],
+          "expected": [],
+          "tp": [],
+          "fp": [
+            "create_reminder"
+          ],
+          "fn": []
+        },
+        "multi_intent": {
+          "applicable": false,
+          "predicted_count": 1,
+          "expected_count": null,
+          "passed": false
+        },
+        "entities": {
+          "applicable": true,
+          "tp": [],
+          "fp": [
+            "جلسه",
+            "میدان آزادی تهران"
+          ],
+          "fn": [
+            "تهران"
+          ],
+          "predicted": [
+            "جلسه",
+            "میدان آزادی تهران"
+          ],
+          "expected": [
+            "تهران"
+          ],
+          "note": "exact `name` string match; `<=`; type not scored; extra = FP; see policy"
+        },
+        "datetime": {
+          "applicable": false,
+          "expected_resolved": null,
+          "expected_iso": null,
+          "predicted": [
+            {
+              "original_expression": "فردا ساعت ۱۰ صبح",
+              "resolved_iso8601": "2026-11-30T10:00:00+03:30",
+              "is_resolved": true,
+              "timezone": "Asia/Tehran",
+              "reference_datetime": "2026-11-29T10:00:00+03:30",
+              "ambiguous": false,
+              "ambiguity_reason": null,
+              "missing": [],
+              "precision": "minute"
+            }
+          ],
+          "wrong": false
+        },
+        "clarification": {
+          "applicable": false,
+          "expected": null,
+          "predicted": false,
+          "missing_contains_expected": null,
+          "missing_actual": []
+        },
+        "schema_validity": true,
+        "language": {
+          "applicable": false,
+          "predicted": "fa",
+          "expected": null
+        },
+        "original_preserved": null
+      },
+      "invented": {
+        "applicable": false,
+        "passed": false,
+        "violation": false,
+        "triggered_rules": [],
+        "applicable_rules": [],
+        "unsupported_intent": false,
+        "invented_content": false,
+        "missing_information": false
+      }
+    }
+  ],
+  "api_calls_made": 20,
+  "note": "real provider evaluation; semantic accuracy as measured on this dataset",
+  "accuracy_per_dimension": {
+    "intent_classification": 1.0,
+    "multi_intent_extraction": 0.9,
+    "entity_extraction": 0.6667,
+    "datetime_interpretation": 1.0,
+    "clarification_behavior": 1.0,
+    "no_fabrication": null,
+    "language_handling": 1.0,
+    "structured_output_reliability": 1.0
+  },
+  "track1_deterministic_engine_evaluation": {
+    "total_cases": 20,
+    "passed": 18,
+    "failed": 2,
+    "pass_rate": 0.9,
+    "accuracy_per_dimension": {
+      "intent_classification": 1.0,
+      "multi_intent_extraction": 0.9,
+      "entity_extraction": 0.6667,
+      "datetime_interpretation": 1.0,
+      "clarification_behavior": 1.0,
+      "no_fabrication": null,
+      "language_handling": 1.0,
+      "structured_output_reliability": 1.0
+    },
+    "failure_categories": {
+      "multi_intent_loss": 1,
+      "entity_mismatch": 1
+    },
+    "representative_failures": [
+      {
+        "id": "fa-correction-cancel",
+        "category": "negation_correction",
+        "failures": [
+          "multi_intent_loss"
+        ],
+        "detail": "",
+        "provider_failure": false,
+        "invalid_output": false,
+        "expected": {
+          "n_intents": 1
+        },
+        "actual": {
+          "original_input": "یادم بنداز فردا... نه ولی جوک بگو",
+          "language": "fa",
+          "intents": [
+            {
+              "intent": "create_reminder",
+              "task": "یادآوری فردا",
+              "entities": [
+                {
+                  "type": "date",
+                  "name": null,
+                  "value": null,
+                  "raw_text": "فردا",
+                  "metadata": {}
+                }
+              ],
+              "datetime": {
+                "original_expression": "فردا",
+                "resolved_iso8601": null,
+                "is_resolved": false,
+                "timezone": "Asia/Tehran",
+                "reference_datetime": "2026-11-29T10:00:00+03:30",
+                "ambiguous": false,
+                "ambiguity_reason": null,
+                "missing": [
+                  "time"
+                ],
+                "precision": "date"
+              },
+              "parameters": {},
+              "confidence": 0.85,
+              "requires_clarification": true,
+              "clarification_question": "چه چیزی فردا بهت یادآوری کنم و دقیقاً چه ساعتی؟",
+              "missing_fields": [
+                "reminder_content",
+                "reminder_time",
+                "time"
+              ],
+              "warnings": []
+            },
+            {
+              "intent": "tell_joke",
+              "task": "جوک بگو",
+              "entities": [],
+              "datetime": null,
+              "parameters": {},
+              "confidence": 0.95,
+              "requires_clarification": false,
+              "clarification_question": null,
+              "missing_fields": [],
+              "warnings": []
+            }
+          ],
+          "status": "needs_clarification",
+          "warnings": [],
+          "reference_datetime": "2026-11-29T10:00:00+03:30",
+          "timezone": "Asia/Tehran",
+          "provider": "kilo",
+          "model": "kilo-auto/free",
+          "schema_version": "1.0"
+        },
+        "raw_provider": "{\"language\": \"fa\", \"intents\": [{\"intent\": \"create_reminder\", \"task\": \"یادآوری فردا\", \"entities\": [{\"type\": \"date\", \"name\": null, \"value\": null, \"raw_text\": \"فردا\", \"metadata\": {}}], \"datetime\": {\"original_expression\": \"فردا\", \"resolved_iso8601\": null, \"is_resolved\": false, \"timezone\": \"Asia/Tehran\", \"reference_datetime\": \"2026-11-29T10:00:00+03:30\", \"ambiguous\": true, \"ambiguity_reason\": \"time of day not specified\", \"missing\": [\"time\"], \"precision\": \"date\"}, \"parameters\": {}, \"confidence\": 0.85, \"requires_clarification\": true, \"clarification_question\": \"چه چیزی فردا بهت یادآوری کنم و دقیقاً چه ساعتی؟\", \"missing_fields\": [\"reminder_content\", \"reminder_time\"], \"warnings\": []}, {\"intent\": \"tell_joke\", \"task\": \"جوک بگو\", \"entities\": [], \"datetime\": null, \"parameters\": {}, \"confidence\": 0.95, \"requires_clarification\": false, \"clarification_question\": null, \"missing_fields\": [], \"warnings\": []}]}",
+        "expected_vs_actual": {
+          "intent_ids": {
+            "expected": [],
+            "actual": [
+              "create_reminder",
+              "tell_joke"
+            ]
+          },
+          "n_intents": {
+            "expected": 1,
+            "actual": 2
+          },
+          "entity_names": {
+            "expected": [],
+            "actual": []
+          },
+          "language": {
+            "expected": null,
+            "actual": "fa"
+          },
+          "requires_clarification": {
+            "expected": null,
+            "actual": true
+          },
+          "original_preserved": {
+            "expected": false,
+            "actual": "یادم بنداز فردا... نه ولی جوک بگو"
+          }
+        },
+        "metric_results": {
+          "intent": {
+            "applicable": false,
+            "predicted": [
+              "create_reminder",
+              "tell_joke"
+            ],
+            "expected": [],
+            "tp": [],
+            "fp": [
+              "create_reminder",
+              "tell_joke"
+            ],
+            "fn": []
+          },
+          "multi_intent": {
+            "applicable": true,
+            "predicted_count": 2,
+            "expected_count": 1,
+            "passed": false
+          },
+          "entities": {
+            "applicable": false,
+            "tp": [],
+            "fp": [],
+            "fn": [],
+            "predicted": [],
+            "expected": [],
+            "note": "exact `name` string match; `<=`; type not scored; extra = FP; see policy"
+          },
+          "datetime": {
+            "applicable": false,
+            "expected_resolved": null,
+            "expected_iso": null,
+            "predicted": [
+              {
+                "original_expression": "فردا",
+                "resolved_iso8601": null,
+                "is_resolved": false,
+                "timezone": "Asia/Tehran",
+                "reference_datetime": "2026-11-29T10:00:00+03:30",
+                "ambiguous": false,
+                "ambiguity_reason": null,
+                "missing": [
+                  "time"
+                ],
+                "precision": "date"
+              }
+            ],
+            "wrong": false
+          },
+          "clarification": {
+            "applicable": false,
+            "expected": null,
+            "predicted": true,
+            "missing_contains_expected": null,
+            "missing_actual": [
+              "reminder_content",
+              "reminder_time",
+              "time"
+            ]
+          },
+          "schema_validity": true,
+          "language": {
+            "applicable": false,
+            "predicted": "fa",
+            "expected": null
+          },
+          "original_preserved": null
+        },
+        "invented": {
+          "applicable": false,
+          "passed": false,
+          "violation": false,
+          "triggered_rules": [],
+          "applicable_rules": [],
+          "unsupported_intent": false,
+          "invented_content": false,
+          "missing_information": true
+        }
+      },
+      {
+        "id": "fa-entity-location",
+        "category": "numbers_entities",
+        "failures": [
+          "entity_mismatch"
+        ],
+        "detail": "",
+        "provider_failure": false,
+        "invalid_output": false,
+        "expected": {
+          "entity_names": [
+            "تهران"
+          ]
+        },
+        "actual": {
+          "original_input": "فردا ساعت ۱۰ صبح در میدان آزادی تهران جلسه دارم",
+          "language": "fa",
+          "intents": [
+            {
+              "intent": "create_reminder",
+              "task": "یادآوری جلسه فردا ساعت ۱۰ صبح در میدان آزادی تهران",
+              "entities": [
+                {
+                  "type": "datetime",
+                  "name": null,
+                  "value": "2026-11-30T10:00:00+03:30",
+                  "raw_text": "فردا ساعت ۱۰ صبح",
+                  "metadata": {}
+                },
+                {
+                  "type": "location",
+                  "name": "میدان آزادی تهران",
+                  "value": "میدان آزادی تهران",
+                  "raw_text": "میدان آزادی تهران",
+                  "metadata": {
+                    "city": "تهران"
+                  }
+                },
+                {
+                  "type": "other",
+                  "name": "جلسه",
+                  "value": null,
+                  "raw_text": "جلسه",
+                  "metadata": {}
+                }
+              ],
+              "datetime": {
+                "original_expression": "فردا ساعت ۱۰ صبح",
+                "resolved_iso8601": "2026-11-30T10:00:00+03:30",
+                "is_resolved": true,
+                "timezone": "Asia/Tehran",
+                "reference_datetime": "2026-11-29T10:00:00+03:30",
+                "ambiguous": false,
+                "ambiguity_reason": null,
+                "missing": [],
+                "precision": "minute"
+              },
+              "parameters": {},
+              "confidence": 0.95,
+              "requires_clarification": false,
+              "clarification_question": null,
+              "missing_fields": [],
+              "warnings": []
+            }
+          ],
+          "status": "ok",
+          "warnings": [],
+          "reference_datetime": "2026-11-29T10:00:00+03:30",
+          "timezone": "Asia/Tehran",
+          "provider": "kilo",
+          "model": "kilo-auto/free",
+          "schema_version": "1.0"
+        },
+        "raw_provider": "{\"language\": \"fa\", \"intents\": [{\"intent\": \"create_reminder\", \"task\": \"یادآوری جلسه فردا ساعت ۱۰ صبح در میدان آزادی تهران\", \"entities\": [{\"type\": \"datetime\", \"name\": null, \"value\": \"2026-11-30T10:00:00+03:30\", \"raw_text\": \"فردا ساعت ۱۰ صبح\", \"metadata\": {}}, {\"type\": \"location\", \"name\": \"میدان آزادی تهران\", \"value\": \"میدان آزادی تهران\", \"raw_text\": \"میدان آزادی تهران\", \"metadata\": {\"city\": \"تهران\"}}, {\"type\": \"other\", \"name\": \"جلسه\", \"value\": null, \"raw_text\": \"جلسه\", \"metadata\": {}}], \"datetime\": {\"original_expression\": \"فردا ساعت ۱۰ صبح\", \"resolved_iso8601\": \"2026-11-30T10:00:00+03:30\", \"is_resolved\": true, \"timezone\": \"Asia/Tehran\", \"reference_datetime\": \"2026-11-29T10:00:00+03:30\", \"ambiguous\": false, \"ambiguity_reason\": null, \"missing\": [], \"precision\": \"hour\"}, \"parameters\": {}, \"confidence\": 0.95, \"requires_clarification\": false, \"clarification_question\": null, \"missing_fields\": [], \"warnings\": []}]}",
+        "expected_vs_actual": {
+          "intent_ids": {
+            "expected": [],
+            "actual": [
+              "create_reminder"
+            ]
+          },
+          "n_intents": {
+            "expected": null,
+            "actual": 1
+          },
+          "entity_names": {
+            "expected": [
+              "تهران"
+            ],
+            "actual": [
+              "جلسه",
+              "میدان آزادی تهران"
+            ]
+          },
+          "language": {
+            "expected": null,
+            "actual": "fa"
+          },
+          "requires_clarification": {
+            "expected": null,
+            "actual": false
+          },
+          "original_preserved": {
+            "expected": false,
+            "actual": "فردا ساعت ۱۰ صبح در میدان آزادی تهران جلسه دارم"
+          }
+        },
+        "metric_results": {
+          "intent": {
+            "applicable": false,
+            "predicted": [
+              "create_reminder"
+            ],
+            "expected": [],
+            "tp": [],
+            "fp": [
+              "create_reminder"
+            ],
+            "fn": []
+          },
+          "multi_intent": {
+            "applicable": false,
+            "predicted_count": 1,
+            "expected_count": null,
+            "passed": false
+          },
+          "entities": {
+            "applicable": true,
+            "tp": [],
+            "fp": [
+              "جلسه",
+              "میدان آزادی تهران"
+            ],
+            "fn": [
+              "تهران"
+            ],
+            "predicted": [
+              "جلسه",
+              "میدان آزادی تهران"
+            ],
+            "expected": [
+              "تهران"
+            ],
+            "note": "exact `name` string match; `<=`; type not scored; extra = FP; see policy"
+          },
+          "datetime": {
+            "applicable": false,
+            "expected_resolved": null,
+            "expected_iso": null,
+            "predicted": [
+              {
+                "original_expression": "فردا ساعت ۱۰ صبح",
+                "resolved_iso8601": "2026-11-30T10:00:00+03:30",
+                "is_resolved": true,
+                "timezone": "Asia/Tehran",
+                "reference_datetime": "2026-11-29T10:00:00+03:30",
+                "ambiguous": false,
+                "ambiguity_reason": null,
+                "missing": [],
+                "precision": "minute"
+              }
+            ],
+            "wrong": false
+          },
+          "clarification": {
+            "applicable": false,
+            "expected": null,
+            "predicted": false,
+            "missing_contains_expected": null,
+            "missing_actual": []
+          },
+          "schema_validity": true,
+          "language": {
+            "applicable": false,
+            "predicted": "fa",
+            "expected": null
+          },
+          "original_preserved": null
+        },
+        "invented": {
+          "applicable": false,
+          "passed": false,
+          "violation": false,
+          "triggered_rules": [],
+          "applicable_rules": [],
+          "unsupported_intent": false,
+          "invented_content": false,
+          "missing_information": false
+        }
+      }
+    ],
+    "note": "Engine + controlled mock fidelity; NOT real LLM semantic accuracy."
+  },
+  "track2_real_language_model_evaluation": {
+    "status": "EVALUATED",
+    "provider": "kilo",
+    "model": "kilo-auto/free"
+  },
+  "expected_api_calls": 20,
+  "subset": {
+    "applied": false,
+    "strategy": "category_diverse",
+    "seed": "llm-structured-engine",
+    "requested_limit": null,
+    "selected_count": 20,
+    "selected_ids": [
+      "fa-amb-am-pm",
+      "fa-amb-friday8",
+      "fa-clar-question",
+      "fa-colloquial",
+      "fa-colloquial-call",
+      "fa-conv-bye",
+      "fa-conv-hello",
+      "fa-correction-cancel",
+      "fa-date-friday",
+      "fa-date-morning",
+      "fa-entity-location",
+      "fa-long",
+      "fa-long-ambiguous",
+      "fa-missing-date",
+      "fa-mixed-en-word",
+      "fa-multi-2-reminders",
+      "fa-neg-no-jalali-claim",
+      "fa-single-reminder",
+      "fa-tz-24h",
+      "fa-unsupported-delete"
+    ],
+    "category_distribution": {
+      "ambiguous": 2,
+      "conversational": 2,
+      "informal_persian": 2,
+      "long_context": 2,
+      "missing_information": 1,
+      "mixed_language": 1,
+      "multiple_intents": 1,
+      "negation_correction": 1,
+      "negative_no_invention": 1,
+      "numbers_entities": 1,
+      "persian_dates": 1,
+      "relative_datetime": 1,
+      "requires_clarification": 1,
+      "single_intent": 1,
+      "time_timezone": 1,
+      "unsupported": 1
+    }
+  }
+}
