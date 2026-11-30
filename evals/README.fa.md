@@ -7,14 +7,14 @@
 - مجموعه‌ی حدود **۲۰۰ حالت فارسی دقیق** در `evals/persian_dataset.jsonl`.
 - دسته‌ها شامل: درخواست‌های ساده، چند-نیتی، ابهام، اطلاعات گم‌شده، نیاز به توضیح، تاریخ و زمان فارسی، عبارات نسبی، منطقه‌زمانی، اعداد و موجودیت‌ها، فارسی محاوره‌ای و املایی، ترکیب فارسی/انگلیسی، گفتگوی عمومی، خارج از محدوده، جملات طولانی، نفی و اصلاح، و نمونه‌های منفی برای جلوگیری از «ساختن اطلاعات».
 - هر حالت نتیجه مورد انتظار و ادعاهای روشن دارد. ورودی‌ها در خود موتور سخت‌کد نشده‌اند.
-- بازسازی: `python3 evals/make_persian_dataset.py`
+- بازسازی: `uv run python evals/make_persian_dataset.py`
 
 ## اجرای آفلاین (بدون کلید)
 
 ```bash
-python3 evals/run_eval.py --persian                 # حالت قطعی آفلاین
-python3 evals/run_eval.py --persian --json          # گزارش JSON
-python3 evals/run_eval.py --persian --report evals/report.json
+uv run python evals/run_eval.py --persian                 # حالت قطعی آفلاین
+uv run python evals/run_eval.py --persian --json          # گزارش JSON
+uv run python evals/run_eval.py --persian --report evals/report.json
 ```
 
 **حالت آفلاین قطعی** بدون اعتبارنامه و بدون شبکه، رفتار موتور و منطق قطعی را می‌سنجد و **دقت معنایی مدل واقعی را ثابت نمی‌کند**. اعداد ۱۰۰٪ اینجا یعنی تطابق با پاسخ‌های کنترل‌شده، نه دقت یک LLM واقعی.
@@ -22,12 +22,12 @@ python3 evals/run_eval.py --persian --report evals/report.json
 ## ارزیابی با ارائه‌دهنده واقعی (صریح؛ مصرف اعتبار)
 
 ```bash
-python3 evals/run_eval.py --persian --mode real --provider kilo --confirm --report evals/report.json
+uv run python evals/run_eval.py --persian --mode real --provider kilo --confirm --report evals/report.json
 ```
 
 - به `--confirm` صریح نیاز دارد؛ بدون آن **هیچ درخواست API ارسال نمی‌شود**.
-- از زیرساخت موجود `build_provider` استفاده می‌کند (`mock`/`openai`/`kilo`). برای Kilo فقط `.env` موجود (`LLM_PROVIDER=kilo`, `KILO_API_KEY`, `KILO_BASE_URL`, `KILO_MODEL`) لازم است؛ کلید چاپ/لاگ نمی‌شود و تغییر نمی‌کند.
-- شناسه ارائه‌دهنده و مدل در گزارش ثبت می‌شود. `KILO_MODEL=kilo-auto/free`. هر مدلی حالت JSON (`OPENAI_JSON_MODE`) را پشتیبانی نمی‌کند؛ اعتبارسنجی Pydantic همیشه اعمال می‌شود.
+- از زیرساخت موجود `build_provider` استفاده می‌کند (`mock`/`kilo`). برای Kilo فقط `.env` موجود (`LLM_PROVIDER=kilo`, `KILO_API_KEY`, `KILO_BASE_URL`, `KILO_MODEL`) لازم است؛ کلید چاپ/لاگ نمی‌شود و تغییر نمی‌کند.
+- شناسه ارائه‌دهنده و مدل در گزارش ثبت می‌شود. `KILO_MODEL=kilo-auto/free`. هر مدلی حالت JSON (`KILO_JSON_MODE`) را پشتیبانی نمی‌کند؛ اعتبارسنجی Pydantic همیشه اعمال می‌شود.
 - در زمان توسعه و تست، هیچ درخواست واقعی ارسال نمی‌شود.
 
 ## شاخص‌ها
