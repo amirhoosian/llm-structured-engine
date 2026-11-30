@@ -12,7 +12,7 @@ from evals.metrics import MetricBook, prf
 from evals.report import build_report, redact, write_report
 from evals.run_eval import main as eval_main
 from evals.run_eval import run
-from mock_provider import MockProvider
+from llm_structured_engine.mock_provider import MockProvider
 
 REPO = Path(__file__).resolve().parents[1]
 

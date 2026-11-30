@@ -11,8 +11,8 @@ from evals.report import redact
 from evals.run_eval import run
 from evals.scoring import _Counting, eval_engine
 from evals.subset import category_distribution, select_subset
-from mock_provider import MockProvider
-from provider import ProviderError
+from llm_structured_engine.mock_provider import MockProvider
+from llm_structured_engine.provider import ProviderError
 
 REPO = Path(__file__).resolve().parents[1]
 PERSIAN = REPO / "evals" / "persian_dataset.jsonl"

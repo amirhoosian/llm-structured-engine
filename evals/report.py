@@ -46,7 +46,7 @@ def build_report(
         "timestamp": timestamp,
         "mode": mode,                         # "offline_deterministic" | "real_provider"
         "is_real_llm_evaluation": mode == "real_provider",
-        "provider": provider,                 # e.g. mock | kilo | openai (never a key)
+        "provider": provider,                 # e.g. mock | kilo (never a key)
         "model": model,                       # model id, never a key
         "dataset_version": dataset_version,
         "total_cases": total_cases,

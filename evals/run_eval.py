@@ -4,7 +4,7 @@ Modes:
   offline_deterministic (default): no creds, no network, reproducible. Controlled
     MockProvider + pure functions. Measures ENGINE/deterministic correctness,
     NOT real LLM semantic accuracy.
-  real_provider: SAME dataset against a configured provider (mock|openai|kilo),
+  real_provider: SAME dataset against a configured provider (mock|kilo),
     using `build_provider`. EXPLICIT `--mode real --confirm`. Never silently
     spends credits. No keys in reports. (Not run during dev/testing.)
 
@@ -30,8 +30,8 @@ from metrics import MetricBook
 from report import build_report, write_report
 from scoring import CaseResult, _Counting, run_case
 
-from config import Config
-from provider import Provider
+from llm_structured_engine.config import Config
+from llm_structured_engine.provider import Provider
 
 DEFAULT_DATASET = HERE / "dataset.jsonl"
 PERSIAN_DATASET = HERE / "persian_dataset.jsonl"
@@ -117,7 +117,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("dataset", nargs="?", default=None, help="JSONL dataset (default: evals/dataset.jsonl; --persian for Persian set).")
     ap.add_argument("--persian", action="store_true", help="Use evals/persian_dataset.jsonl.")
     ap.add_argument("--mode", choices=["offline", "real"], default="offline", help="offline_deterministic (default) | real provider.")
-    ap.add_argument("--provider", default="mock", choices=["mock", "openai", "kilo"], help="provider for real mode.")
+    ap.add_argument("--provider", default="mock", choices=["mock", "kilo"], help="provider for real mode.")
     ap.add_argument("--confirm", action="store_true", help="REQUIRED for real mode: explicitly allow API calls (spends credits).")
     ap.add_argument("--report", default=None, help="Write machine-readable JSON report to this path.")
     ap.add_argument("--json", action="store_true", help="Print full JSON report.")
@@ -143,9 +143,8 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         config = Config.from_env()
         provider_name = args.provider
-        from llm_client import (
-            build_provider,  # lazy: openai only needed for real provider
-        )
+        from llm_structured_engine.llm_client import build_provider
+
         provider = _Counting(build_provider(replace(config, provider=args.provider)))
         model = provider.model
         # DISPLAY expected number of API calls BEFORE execution; no silent retries; explicit confirm required
@@ -153,25 +152,29 @@ def main(argv: list[str] | None = None) -> int:
               f"cases={len(selected)} expected_api_calls={expected_api_calls} "
               f"(one API call per case; no silent retries; spends credits; explicit --confirm given).", file=sys.stderr)
 
-    report = run(dataset, mode=mode, provider_name=provider_name, provider=provider, model=model, cases=selected)
+    try:
+        report = run(dataset, mode=mode, provider_name=provider_name, provider=provider, model=model, cases=selected)
 
-    # actual API calls counted AFTER execution (previously read before -> always 0)
-    api_calls = int(getattr(provider, "calls", 0))
-    report["api_calls_made"] = api_calls
-    report["expected_api_calls"] = expected_api_calls
-    report["subset"] = {
-        "applied": args.limit is not None, "strategy": args.subset, "seed": args.seed,
-        "requested_limit": args.limit, "selected_count": len(selected), "selected_ids": selected_ids,
-        "category_distribution": category_distribution(selected),
-    }
+        # actual API calls counted AFTER execution (previously read before -> always 0)
+        api_calls = int(getattr(provider, "calls", 0))
+        report["api_calls_made"] = api_calls
+        report["expected_api_calls"] = expected_api_calls
+        report["subset"] = {
+            "applied": args.limit is not None, "strategy": args.subset, "seed": args.seed,
+            "requested_limit": args.limit, "selected_count": len(selected), "selected_ids": selected_ids,
+            "category_distribution": category_distribution(selected),
+        }
 
-    if args.report:
-        write_report(report, args.report)
-    if args.json or not args.report:
-        print(json.dumps(report, ensure_ascii=False, indent=2))
-    else:
-        print(json.dumps({k: report[k] for k in ("mode", "provider", "model", "total_cases", "passed", "failed", "metrics", "subset", "api_calls_made", "expected_api_calls")}, ensure_ascii=False, indent=2))
-    return 0
+        if args.report:
+            write_report(report, args.report)
+        if args.json or not args.report:
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        else:
+            print(json.dumps({k: report[k] for k in ("mode", "provider", "model", "total_cases", "passed", "failed", "metrics", "subset", "api_calls_made", "expected_api_calls")}, ensure_ascii=False, indent=2))
+        return 0
+    finally:
+        if provider is not None:
+            provider.close()
 
 
 if __name__ == "__main__":

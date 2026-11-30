@@ -9,7 +9,10 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from dataset import EvalCase
+try:  # package import (tests / `python -m evals.run_eval`)
+    from .dataset import EvalCase
+except ImportError:  # direct script execution (`python evals/run_eval.py`)
+    from dataset import EvalCase  # type: ignore[no-redef]
 
 __all__ = ["category_distribution", "select_subset"]
 

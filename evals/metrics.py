@@ -24,7 +24,7 @@ DIMENSIONS = [
     "intent_detection_accuracy", "intent_precision", "intent_recall", "intent_f1",
     "multi_intent_accuracy", "entity_precision", "entity_recall", "entity_f1",
     "datetime_accuracy", "clarification_accuracy", "unsupported_invented_rate",
-    "schema_validity_rate", "overall_case_pass_rate",
+    "schema_validity_rate", "overall_case_pass_rate", "correction_accuracy",
 ]
 
 CATEGORIES_NOTE = "Per-category breakdown keyed by case `category`."
@@ -81,6 +81,8 @@ class MetricBook:
     case_passed: int = 0
     invented_total: int = 0
     invented_bad: int = 0
+    correction_total: int = 0
+    correction_correct: int = 0
     per_category: dict[str, Counts] = field(default_factory=dict)
 
     def cat(self, name: str) -> Counts:
@@ -121,6 +123,10 @@ class MetricBook:
         if applicable:
             self.invented_total += 1; self.invented_bad += int(bad)
 
+    def add_correction(self, ok: bool) -> None:
+        """Separate correction/negation success from fabricated-content violations."""
+        self.correction_total += 1; self.correction_correct += int(ok)
+
     def report(self) -> dict:
         def acc(num: int, den: int) -> float | None:
             return round(num / den, 4) if den else None
@@ -134,6 +140,7 @@ class MetricBook:
             "unsupported_invented_rate": acc(self.invented_bad, self.invented_total),
             "schema_validity_rate": acc(self.schema_ok, self.schema_total),
             "overall_case_pass_rate": acc(self.case_passed, self.case_total),
+            "correction_accuracy": acc(self.correction_correct, self.correction_total),
             "counts": {
                 "intent_tp": self.intent.tp, "intent_fp": self.intent.fp, "intent_fn": self.intent.fn,
                 "entity_tp": self.entity.tp, "entity_fp": self.entity.fp, "entity_fn": self.entity.fn,
@@ -143,6 +150,7 @@ class MetricBook:
                 "schema_total": self.schema_total, "schema_ok": self.schema_ok,
                 "case_total": self.case_total, "case_passed": self.case_passed,
                 "invented_total": self.invented_total, "invented_bad": self.invented_bad,
+                "correction_total": self.correction_total, "correction_correct": self.correction_correct,
             },
             "per_category": {k: {"intent_accuracy": v.acc(), "intent_f1": v.f1(),
                                  "case_pass_rate": acc(v.correct, v.total), "n": v.total}

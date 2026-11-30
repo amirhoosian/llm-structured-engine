@@ -9,8 +9,8 @@ from evals.metrics import MetricBook
 from evals.report import redact, write_report
 from evals.run_eval import _accuracy  # noqa: F401 - ensures evals.* import paths set up
 from evals.scoring import CaseResult, _Counting, eval_engine
-from mock_provider import MockProvider
-from provider import ProviderError
+from llm_structured_engine.mock_provider import MockProvider
+from llm_structured_engine.provider import ProviderError
 
 CTX = {"reference_datetime": "2026-11-29T10:00:00+03:30", "timezone": "Asia/Tehran"}
 
